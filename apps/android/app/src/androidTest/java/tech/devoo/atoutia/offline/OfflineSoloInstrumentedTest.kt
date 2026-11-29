@@ -17,6 +17,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -135,7 +136,7 @@ class OfflineSoloInstrumentedTest {
         compose.onNode(hasText("Prendre à", substring = true)).performScrollTo().performClick()
         compose.waitUntil(10_000) { store.value?.let { JSONObject(requireNotNull(OfflineProgress.decode(it).engineSave)).getJSONObject("replay").getJSONArray("history").length() == 1 } == true }
         val save = store.value
-        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { closes.get() == 1 }
         assertEquals(0, onlineStarts.get())
         compose.onNodeWithText("Statistiques solo").assertIsDisplayed().performClick()
@@ -147,7 +148,7 @@ class OfflineSoloInstrumentedTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("player-hand").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("player-hand").assertIsDisplayed()
         assertEquals(save, store.value)
-        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { closes.get() == 2 }
         compose.onNodeWithText("Jouer en ligne").assertIsDisplayed().performClick()
         compose.onNodeWithText("ONLINE TEST").assertIsDisplayed()

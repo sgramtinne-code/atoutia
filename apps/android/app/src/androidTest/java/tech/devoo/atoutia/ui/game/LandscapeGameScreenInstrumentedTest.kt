@@ -526,7 +526,7 @@ class LandscapeGameScreenInstrumentedTest {
                 compose.onNodeWithTag("hud-trump").assertIsDisplayed()
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 val foreground = layouts.single().layoutInput.style.color.luminance()
-                val background = palette.surfaceVariant.copy(alpha = 0.42f).compositeOver(palette.background).luminance()
+                val background = SoloPalette.background.luminance()
                 val ratio = (maxOf(foreground, background) + 0.05f) / (minOf(foreground, background) + 0.05f)
                 assertTrue("Trump contrast must reach 4.5:1: $suit / $night / $ratio", ratio >= 4.5f)
                 assertCompleteText("hud-trump")
@@ -603,7 +603,7 @@ class LandscapeGameScreenInstrumentedTest {
             }
         }
         val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
-        val controls = compose.onNodeWithTag("game-secondary-controls").getUnclippedBoundsInRoot()
+        val controls = compose.onNodeWithTag("solo-header").getUnclippedBoundsInRoot()
         val button = compose.onNodeWithTag("expand-player-hand").assertIsDisplayed()
         val bounds = button.getUnclippedBoundsInRoot()
         assertTrue("Hand access must be fully visible before any scroll: $bounds / $controls", bounds.top >= controls.top && bounds.bottom <= controls.bottom)
@@ -613,18 +613,94 @@ class LandscapeGameScreenInstrumentedTest {
         compose.onNodeWithTag("expanded-hand").assertIsDisplayed()
         compose.onNodeWithTag("expanded-hand-close").assertIsDisplayed().performClick()
         assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+        compose.onNodeWithTag("solo-options").performClick()
         compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed()
-        assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
         compose.onNodeWithText("Donne 2 · Donneur J2 · Preneur J3").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Donne 2 · Donneur J2 · Preneur J3 · R12").assertDoesNotExist()
+        compose.onNodeWithTag("solo-options-close").performClick()
+        assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
         compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
-        compose.onNodeWithTag("expand-player-hand").performScrollTo().assertIsNotEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("expand-player-hand").assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithTag("expanded-hand").assertDoesNotExist()
         compose.runOnIdle { submitted.value = GamePlayCardUiState.Idle; displayedSession.value = fixture(PlayerActionMode.BID) }
         compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
         compose.runOnIdle { displayedSession.value = fixture(PlayerActionMode.MATCH_FINISHED) }
         compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
         compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+    }
+
+    @Test fun redesignedSoloHasFullBottomCardsAndSeparatePortraitsAtBothSizes() {
+        val session = fixture()
+        val wide = mutableStateOf(true)
+        var homeCalls = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(if (wide.value) 820.dp else 640.dp, if (wide.value) 360.dp else 320.dp).testTag("test-viewport")) {
+                        GameScreen(GameViewState(session.revision, session.player, session.document), local = true,
+                            playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = { homeCalls++ })
+                    }
+                }
+            }
+        }
+        for (roomy in listOf(true, false)) {
+            compose.runOnIdle { wide.value = roomy }
+            assertHandVisible(session)
+            val table = compose.onNodeWithTag("belote-table").getUnclippedBoundsInRoot()
+            val rail = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+            assertTrue("The entire hand belongs below the table", rail.top >= table.bottom)
+            val cards = session.document.snapshot.match.hand.map { cardNode(it).getUnclippedBoundsInRoot() }
+            cards.forEach { assertTrue(it.right - it.left >= 53.dp && it.bottom - it.top >= 75.dp) }
+            cards.zipWithNext().forEach { (a, b) -> assertTrue("Card targets must not overlap", a.right <= b.left) }
+            for (player in listOf(PlayerPosition.PLAYER_1, PlayerPosition.PLAYER_2, PlayerPosition.PLAYER_3))
+                compose.onNodeWithTag("table-seat-${player.name}", useUnmergedTree = true).assertIsDisplayed()
+            for (tag in listOf("hud-own-score-label", "hud-opponent-score-label", "hud-own-score", "hud-opponent-score", "hud-trump", "hud-target")) assertCompleteText(tag)
+            captureResult(if (roomy) "solo-redesign-wide.png" else "solo-redesign-compact.png")
+        }
+        val before = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        compose.onNodeWithTag("solo-options").performClick()
+        compose.onNodeWithTag("solo-options-close").performClick()
+        assertEquals(before, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+        compose.runOnIdle { assertTrue(selected.isEmpty()); submitted.value = GamePlayCardUiState.Submitting }
+        compose.onNodeWithTag("solo-home").assertIsNotEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("solo-options").assertIsNotEnabled().performTouchInput { click() }
+        compose.runOnIdle { assertEquals(0, homeCalls); submitted.value = GamePlayCardUiState.Idle }
+        for (card in session.document.snapshot.match.hand) cardNode(card).performTouchInput { click() }
+        compose.runOnIdle { assertEquals(session.document.snapshot.actions.legalCards, selected) }
+    }
+
+    @Test fun redesignedSoloShowsEveryBidWithoutScrollingAndBlocksBusyActions() {
+        val session = fixture(PlayerActionMode.BID)
+        val state = mutableStateOf<GameBiddingUiState>(GameBiddingUiState.Idle)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(640.dp, 320.dp).testTag("test-viewport")) {
+                        GameScreen(GameViewState(session.revision, session.player, session.document), local = true,
+                            biddingState = state.value, onBiddingAction = { bids.add(it) }, onReturnToHome = {})
+                    }
+                }
+            }
+        }
+        val viewport = compose.onNodeWithTag("test-viewport").getUnclippedBoundsInRoot()
+        val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        val tags = listOf("bidding-take-DIAMONDS", "bidding-take-HEARTS", "bidding-take-SPADES", "bidding-pass")
+        val bounds = tags.map { tag ->
+            val node = compose.onNodeWithTag(tag).assertIsDisplayed()
+            node.getUnclippedBoundsInRoot().also {
+                assertTrue(it.bottom - it.top >= 48.dp && it.right - it.left >= 48.dp)
+                assertTrue("Bid fully inside viewport", it.top >= viewport.top && it.bottom <= hand.top && it.left >= viewport.left && it.right <= viewport.right)
+            }
+        }
+        bounds.forEachIndexed { i, a -> bounds.drop(i + 1).forEach { b -> assertTrue(a.isDisjointFrom(b)) } }
+        captureResult("solo-redesign-bidding.png")
+        tags.forEach { compose.onNodeWithTag(it).performClick() }
+        compose.runOnIdle { assertEquals(session.document.snapshot.actions.biddingActions, bids); state.value = GameBiddingUiState.Submitting }
+        tags.forEach { compose.onNodeWithTag(it).assertIsNotEnabled().performTouchInput { click() } }
+        compose.runOnIdle { assertEquals(4, bids.size); assertTrue(selected.isEmpty()) }
+        assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
     }
 
     private fun assertSeatTextInsideItsBadge() {
@@ -817,7 +893,7 @@ class LandscapeGameScreenInstrumentedTest {
         val take = compose.onNodeWithText("Prendre à carreau")
         take.assertIsDisplayed()
         val bounds = take.getUnclippedBoundsInRoot()
-        val controls = compose.onNodeWithTag("game-secondary-controls").getUnclippedBoundsInRoot()
+        val controls = compose.onNodeWithTag("solo-bidding-controls").getUnclippedBoundsInRoot()
         assertTrue("First bid must be fully visible before scrolling: $bounds / $controls / $viewport",
             bounds.top >= controls.top && bounds.bottom <= controls.bottom &&
                 bounds.left >= viewport.left && bounds.right <= viewport.right)
@@ -829,7 +905,7 @@ class LandscapeGameScreenInstrumentedTest {
         take.assertIsNotEnabled()
         compose.runOnIdle { bidsState.value = GameBiddingUiState.Idle }
         val before = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
-        compose.onNodeWithText("Passer").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Passer").assertIsDisplayed().performClick()
         assertEquals(before, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
         assertHandVisible(session)
         compose.runOnIdle { assertEquals(BiddingActionSnapshot.Pass(session.player), bids.last()) }

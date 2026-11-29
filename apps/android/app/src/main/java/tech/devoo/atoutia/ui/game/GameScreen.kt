@@ -131,6 +131,12 @@ internal fun GameScreen(
     localBotDetails: String? = null,
     onNewLocalGame: (() -> Unit)? = null,
 ) {
+    if (local) {
+        SoloGameScreen(session, biddingState, playCardState, onBiddingAction, onPlayCard,
+            onReplay, onHistory, onHome, onReturnToHome, localBotTitle, localBotDetails,
+            onNewLocalGame, modifier)
+        return
+    }
     val document =
         session.document
 
@@ -742,7 +748,7 @@ private fun MatchForfeitPanel(
 }
 
 @Composable
-private fun MatchFinishedPanel(
+internal fun MatchFinishedPanel(
     localPlayer: PlayerPosition,
     team0: Int,
     team1: Int,
