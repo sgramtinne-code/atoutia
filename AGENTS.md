@@ -8,14 +8,14 @@ L’accueil propose **Jouer en solo**, Statistiques solo, Paramètres et Tutorie
 
 Le build debug est solo par défaut ; le code online reste accessible uniquement avec `-PATOUTIA_ONLINE_ENABLED=true` (ou la variable d’environnement homonyme). La release force toujours cette option à false, même si elle est fournie à true. Les anciennes procédures réseau sont des outils de développement opt-in, pas des prérequis de la V1.
 
-Lot `feat/solo-first-release` depuis `364c10d` (PR nº 59 intégrée). Les deux tests de navigation ajoutés vérifient la destination ONLINE mémorisée/restaurée et l’absence d’appels réseau ; un test visuel vérifie le menu solo en clair/sombre à texte 1,3 et à texte 2. La configuration release est contrôlée malgré un opt-in debug true. Les anciennes assertions et la validation des fonctionnalités conservées restent actives. Les résultats exacts et le SHA final sont consignés dans la PR de ce lot ; ne pas confondre captures synthétiques, installation PC et publication Play Store.
+Lot [PR nº 60](https://github.com/sgramtinne-code/atoutia/pull/60), branche `feat/solo-first-release`, depuis `364c10d` (PR nº 59 intégrée). Les deux tests de navigation ajoutés vérifient la destination ONLINE mémorisée/restaurée et l’absence d’appels réseau ; un test visuel vérifie le menu solo en clair/sombre à texte 1,3 et à texte 2. La configuration release est contrôlée malgré un opt-in debug true. Les anciennes assertions et la validation des fonctionnalités conservées restent actives. Les résultats exacts et le SHA final sont consignés dans la PR de ce lot ; ne pas confondre captures synthétiques, installation PC et publication Play Store.
 
 Prochaine priorité après ce lot : table solo plus soignée, cartes, hiérarchie des actions et transitions lisibles ; puis confort des PNJ, tests appareils et préparation de diffusion. La force des PNJ n’est pas encore une difficulté mesurée. Aucun nouveau chantier backend n’est requis.
 
 
 ## Cap produit prioritaire confirmé — 28 octobre 2026
 
-Clarification explicite du développeur après PR nº 18 : les **millions de parties concernent l'entraînement futur des PNJ dans l'IA Lab sur son PC NVIDIA RTX 5070**, pour des styles/méthodes de jeu variés, amusants, distrayants et par niveau. Ne plus les présenter comme une validation moteur manquante ou une campagne de CI. La priorité actuelle est la validation du multijoueur Android. Les lots de 1 000/10 000 déjà livrés restent des tests bornés, sans entraînement GPU. La CI reste bornée. Aucun entraînement ni installation GPU implicite. [Feuille de route IA](docs/AI_LAB_ROADMAP.md). Cette clarification remplace les formulations historiques contraires plus bas.
+Clarification explicite du développeur après PR nº 18 : les **millions de parties concernent l'entraînement futur des PNJ dans l'IA Lab sur son PC NVIDIA RTX 5070**, pour des styles/méthodes de jeu variés, amusants, distrayants et par niveau. Ne plus les présenter comme une validation moteur manquante ou une campagne de CI. La priorité multijoueur de ce jalon est historique ; le cap du 29 novembre ci-dessus privilégie désormais le solo. Les lots de 1 000/10 000 déjà livrés restent des tests bornés, sans entraînement GPU. La CI reste bornée. Aucun entraînement ni installation GPU implicite. [Feuille de route IA](docs/AI_LAB_ROADMAP.md). Cette clarification remplace les formulations historiques contraires plus bas.
 
 ## Priorités et reprise
 
@@ -90,7 +90,7 @@ Le cap produit confirmé le 13 novembre privilégie une prise en main simple, le
 
 ## Mission et références
 
-Développer une application Android de belote multijoueur fiable, sécurisée et maintenable. Le porteur du projet est débutant : prendre les décisions techniques courantes, expliquer simplement et fournir des commandes exactes, courtes et adaptées à WSL.
+Développer une application Android de belote fiable, sécurisée et maintenable, avec une V1 solo hors ligne et une présentation soignée. Le porteur du projet est débutant : prendre les décisions techniques courantes, expliquer simplement et fournir des commandes exactes, courtes et adaptées à WSL.
 
 Lire ce fichier, le [README](README.md), les [règles canoniques](docs/GAME_RULES.md), leur [validation](docs/RULES_VALIDATION.md) et le [prompt de reprise](docs/REPRISE.md) avant de reprendre le développement. Examiner les éventuels `AGENTS.md` plus proches des fichiers modifiés.
 
@@ -169,7 +169,9 @@ Pour ce diagnostic : tests ciblés `liveRoomExpiration.test.ts` / `sqliteLiveRoo
 
 Pour le code : tests ciblés puis suites concernées, typecheck, builds et validation réelle lorsque nécessaire. Ajouter des tests utiles pour règles métier, présence, persistance, confidentialité et cas limites. Une documentation seule appelle une vérification des liens, commandes, faits et du diff ; ne pas inventer une exécution de tests applicatifs.
 
-Test réel par défaut : un client Android tenu par le développeur en `PLAYER_0` et trois joueurs simulés avec `apps/backend/scripts/dev-android-room.mjs`, backend local en bootstrap de test. Le lanceur construit, installe et démarre Android, attend un **nouveau** salon, puis ajoute les trois PNJ. Le développeur démarre la partie à 4/4. Fournir aussi les étapes de reconnexion, fin de partie et historique si elles concernent le changement.
+Test réel V1 par défaut : build/install avec données conservées, solo sans backend ni compte, reprise de sauvegarde et contrôle court du lot. Ne plus demander de salon ou de script PNJ pour un lot purement solo.
+
+Ancien test réseau de développement, uniquement si explicitement choisi avec `ATOUTIA_ONLINE_ENABLED=true` : un client Android tenu par le développeur en `PLAYER_0` et trois joueurs simulés avec `apps/backend/scripts/dev-android-room.mjs`, backend local en bootstrap de test. Le lanceur construit, installe et démarre Android, attend un **nouveau** salon, puis ajoute les trois PNJ. Le développeur démarre la partie à 4/4. Fournir aussi les étapes de reconnexion, fin de partie et historique si elles concernent le changement.
 
 Le mode deux comptes est opt-in via `apps/backend/scripts/dev-android-duo.mjs --host <serial> --guest <serial>`. Suivre [la procédure complète](docs/ANDROID_TWO_ACCOUNT_TEST.md). Ne pas transformer ce mode en défaut : le lanceur existant exige toujours un seul appareil. Les deux humains restent manuels ; seuls PLAYER_2/3 reçoivent des tokens de test. La preuve SQLite des comptes est une lecture `readOnly`/`query_only`, sans tokens ni identités retournées et sans conclusion de présence. Refuser la base habituelle pour le duo. Aucun wipe, clonage de compte, kill-server, serveur public ou remise en route IA/OVH implicite.
 

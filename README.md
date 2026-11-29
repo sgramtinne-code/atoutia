@@ -8,7 +8,7 @@ L’accueil propose **Jouer en solo**, Statistiques solo, Paramètres et Tutorie
 
 Le build debug est solo par défaut ; le code online reste accessible uniquement avec `-PATOUTIA_ONLINE_ENABLED=true` (ou la variable d’environnement homonyme). La release force toujours cette option à false, même si elle est fournie à true. Les anciennes procédures réseau sont des outils de développement opt-in, pas des prérequis de la V1.
 
-Lot `feat/solo-first-release` depuis `364c10d` (PR nº 59 intégrée). Les deux tests de navigation ajoutés vérifient la destination ONLINE mémorisée/restaurée et l’absence d’appels réseau ; un test visuel vérifie le menu solo en clair/sombre à texte 1,3 et à texte 2. La configuration release est contrôlée malgré un opt-in debug true. Les anciennes assertions et la validation des fonctionnalités conservées restent actives. Les résultats exacts et le SHA final sont consignés dans la PR de ce lot ; ne pas confondre captures synthétiques, installation PC et publication Play Store.
+Lot [PR nº 60](https://github.com/sgramtinne-code/atoutia/pull/60), branche `feat/solo-first-release`, depuis `364c10d` (PR nº 59 intégrée). Les deux tests de navigation ajoutés vérifient la destination ONLINE mémorisée/restaurée et l’absence d’appels réseau ; un test visuel vérifie le menu solo en clair/sombre à texte 1,3 et à texte 2. La configuration release est contrôlée malgré un opt-in debug true. Les anciennes assertions et la validation des fonctionnalités conservées restent actives. Les résultats exacts et le SHA final sont consignés dans la PR de ce lot ; ne pas confondre captures synthétiques, installation PC et publication Play Store.
 
 Prochaine priorité après ce lot : table solo plus soignée, cartes, hiérarchie des actions et transitions lisibles ; puis confort des PNJ, tests appareils et préparation de diffusion. La force des PNJ n’est pas encore une difficulté mesurée. Aucun nouveau chantier backend n’est requis.
 
@@ -101,18 +101,28 @@ Le solo utilise les politiques PNJ intégrées. La feuille de route IA conserve 
 
 ## Développement local
 
-Prérequis : Node.js 24, pnpm selon `packageManager` dans package.json, Java 17 et Android SDK pour les builds Android. Installer les dépendances à partir du lockfile :
+Prérequis Android : Java 17 et Android SDK. Le bundle du moteur est déjà intégré ; aucun serveur ni build backend n’est nécessaire pour jouer en solo.
+
+### Essai V1 solo sans serveur
+
+Démarrer un émulateur Android, puis construire depuis le dépôt à jour :
 
 ```bash
-cd "$HOME/projects/atoutia" &&
-pnpm install --frozen-lockfile &&
-pnpm --filter @atoutia/belote-engine build &&
-pnpm --filter @atoutia/backend build
+cd "$HOME/projects/atoutia/apps/android" &&
+./gradlew --no-daemon --max-workers=2 :app:assembleDebug \
+  -PATOUTIA_ONLINE_ENABLED=false \
+  -PATOUTIA_TEST_AUTOPLAY_PLAYER_0=false
 ```
 
-Le backend local écoute sur 127.0.0.1:3000. Vérifier `/health` avant de lancer un deuxième serveur. Si le port est occupé, identifier le processus et son répertoire ; aucun arrêt global ou aveugle. Le bootstrap est réservé aux tests locaux et doit rester désactivé en production. Ne pas écraser la vraie SQLite ni lancer de purge pour un essai Android.
+Installer `apps/android/app/build/outputs/apk/debug/app-debug.apk` avec `adb -s <serial vérifié> install -r <chemin APK adapté à cet adb>`, puis démarrer `tech.devoo.atoutia/.MainActivity`. Vérifier le modèle et le numéro ADB avant installation. Conserver les données : aucune désinstallation, aucun `pm clear` ou wipe. Dans WSL avec adb.exe Windows, convertir le chemin APK avec `wslpath -w`.
 
-Pour tester les invitations avec des places libres, suivre la [procédure dédiée](docs/ANDROID_ROOM_INVITATIONS.md).
+L’accueil propose Jouer en solo, sans choix en ligne. Une ancienne destination SOLO reprend directement le jeu ; revenir à l’accueil pour vérifier le menu. Aucun compte, reverse ADB, backend ou script PNJ requis. Vérifier reprise de sauvegarde/statistiques et, après une fin de donne, le bouton Bilan. Mode avion utile pour le contrôle appareil ; les compatibilités WebView/appareils restent à éprouver avant diffusion.
+
+### Outils moteur et backend conservés
+
+Pour modifier les paquets TypeScript : Node.js 24 et pnpm selon `packageManager`, puis `pnpm install --frozen-lockfile`. Le développement backend est en pause. Les procédures réseau ci-dessous exigent un build debug explicitement activé avec `ATOUTIA_ONLINE_ENABLED=true` et restent hors du parcours V1.
+
+En essai réseau, le backend local écoute sur 127.0.0.1:3000. Vérifier `/health` avant un deuxième serveur ; identifier le processus et son répertoire si le port est occupé. Aucun arrêt global, bootstrap de production, écrasement de SQLite réelle ou purge. Pour les invitations, suivre la [procédure dédiée](docs/ANDROID_ROOM_INVITATIONS.md).
 
 ### Essai Android à quatre avec coupure
 
