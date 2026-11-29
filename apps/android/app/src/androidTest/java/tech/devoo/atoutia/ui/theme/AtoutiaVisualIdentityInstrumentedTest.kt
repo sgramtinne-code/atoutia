@@ -128,7 +128,7 @@ class AtoutiaVisualIdentityInstrumentedTest {
             for (tag in listOf("home-solo", "home-STATS", "home-SETTINGS", "home-LEARN")) {
                 val node = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertHasClickAction()
                 val bounds = node.getUnclippedBoundsInRoot()
-                assertTrue("Touch target below 48 dp: $tag", bounds.width >= 48.dp && bounds.height >= 48.dp)
+                assertTrue("Touch target below 48 dp: $tag", bounds.right - bounds.left >= 48.dp && bounds.bottom - bounds.top >= 48.dp)
                 node.performClick()
             }
         }
