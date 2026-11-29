@@ -1,5 +1,12 @@
 package tech.devoo.atoutia.offline
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
@@ -83,15 +90,15 @@ class OfflineProfileInstrumentedTest {
             compose.onNodeWithTag("solo-goal-hundred-matches").performScrollTo().assertTextContains("En cours · 5/100")
             assertArrayEquals(before, file.readBytes())
             assertEquals(0, starts.get())
-            compose.onNodeWithText("Retour aux statistiques").performScrollTo().performClick()
+            compose.onNodeWithText("Retour aux statistiques").assertIsDisplayed().performClick()
             waitForTag("offline-statistics-ready")
             compose.onNodeWithText("Parties terminées : 5").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Mon profil solo").performScrollTo().performClick()
             waitForTag("solo-stage")
             compose.onNodeWithText("Palier 3 · À la table").performScrollTo().assertIsDisplayed()
             assertArrayEquals(before, file.readBytes())
-            compose.onNodeWithText("Retour aux statistiques").performScrollTo().performClick()
-            compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+            compose.onNodeWithText("Retour aux statistiques").assertIsDisplayed().performClick()
+            compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
             compose.onNodeWithText("Solo hors ligne").assertIsDisplayed().performClick()
             compose.waitUntil(20_000) { compose.onAllNodesWithTag("player-hand").fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, starts.get())
@@ -119,6 +126,7 @@ class OfflineProfileInstrumentedTest {
         }
         try {
             waitForTag("offline-profile-error")
+            captureReading("profile-club-read-error.png", "offline-profile-screen")
             compose.onNodeWithTag("solo-stage").assertDoesNotExist()
             assertArrayEquals(before, file.readBytes())
             // Test-only repair, never an application reset or a user's file.
@@ -131,7 +139,7 @@ class OfflineProfileInstrumentedTest {
             compose.onNodeWithTag("solo-objective-total").performScrollTo().assertTextEquals("Objectifs accomplis : 0/6")
             compose.onNodeWithTag("solo-goal-first-win").performScrollTo().assertTextContains("En cours · 0/1")
             assertArrayEquals(repaired, file.readBytes())
-            compose.onNodeWithText("Retour aux statistiques").performScrollTo().performClick()
+            compose.onNodeWithText("Retour aux statistiques").assertIsDisplayed().performClick()
             waitForTag("offline-statistics-ready")
             compose.onNodeWithText("Parties terminées : 0").performScrollTo().assertIsDisplayed()
         } finally {
@@ -177,7 +185,7 @@ class OfflineProfileInstrumentedTest {
         compose.onNodeWithText("Ouvrir le profil").performClick()
         waitForTag("solo-stage")
         compose.onNodeWithText("Profil solo").assertIsDisplayed()
-        compose.onNodeWithText("Fermer le profil").performScrollTo().performClick()
+        compose.onNodeWithText("Fermer le profil").assertIsDisplayed().performClick()
         compose.onNodeWithText("Online instance 1").assertIsDisplayed()
         compose.onNodeWithText("Ouvrir les réglages").performClick()
         waitForTag("solo-settings")
@@ -186,4 +194,101 @@ class OfflineProfileInstrumentedTest {
         assertEquals(1, starts.get())
         assertEquals(0, closes.get())
     }
+    private fun captureReading(name: String, tag: String = "reading-viewport") {
+        compose.waitForIdle()
+        val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+        val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    @Test fun clubResultsKeepNavigationFixedAndScrollingDoesNotReloadStatistics() {
+        landscape()
+        val scenario = mutableIntStateOf(0)
+        val reads = AtomicInteger()
+        val backs = AtomicInteger()
+        val profiles = AtomicInteger()
+        val five = OfflineStatistics(2, 3, OfflineMatchSummary(814, 1007, MatchTeam.TEAM_1))
+        compose.setContent {
+            val index = scenario.intValue
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, if (index == 3) 2f else 1.3f)) {
+                AtoutiaTheme(darkTheme = index % 2 == 1) {
+                    Box(Modifier.requiredSize(if (index == 0 || index == 3) 640.dp else 820.dp, if (index == 0 || index == 3) 320.dp else 400.dp)
+                        .testTag("reading-viewport")) {
+                        key(index) {
+                            if (index < 2) OfflineStatisticsScreen(
+                                loadStatistics = { reads.incrementAndGet(); if (index == 0) OfflineStatistics() else five },
+                                onHome = { backs.incrementAndGet() }, onProfile = { profiles.incrementAndGet() })
+                            else OfflineProfileScreen(loadStatistics = { reads.incrementAndGet(); five }, onBack = { backs.incrementAndGet() })
+                        }
+                    }
+                }
+            }
+        }
+        val names = listOf("stats-club-empty.png", "stats-club-populated.png", "profile-club-wide.png", "profile-club-large-text.png")
+        for (index in 0..3) {
+            compose.runOnIdle { scenario.intValue = index }
+            waitForTag(if (index < 2) "offline-statistics-ready" else "solo-stage")
+            val header = compose.onNodeWithTag("club-reading-header").getUnclippedBoundsInRoot()
+            val back = compose.onNodeWithTag("club-reading-back").assertIsDisplayed().getUnclippedBoundsInRoot()
+            val viewport = compose.onNodeWithTag("reading-viewport").getUnclippedBoundsInRoot()
+            assertTrue(back.top >= viewport.top && back.bottom <= viewport.bottom && back.left >= viewport.left && back.right <= viewport.right)
+            assertTrue(back.bottom - back.top >= 48.dp && back.right - back.left >= 48.dp)
+            captureReading(names[index])
+            if (index < 2) {
+                for (text in if (index == 0) listOf("Parties terminées : 0", "Victoires : 0", "Défaites : 0", "Taux de victoire : —")
+                    else listOf("Parties terminées : 5", "Victoires : 2", "Défaites : 3", "Taux de victoire : 40 %"))
+                    compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithTag("statistics-profile").performScrollTo().assertIsDisplayed().performClick()
+            } else {
+                for (objective in SoloProfile.from(five).objectives)
+                    compose.onNodeWithTag("solo-goal-${objective.id}").performScrollTo().assertIsDisplayed()
+            }
+            assertEquals(header, compose.onNodeWithTag("club-reading-header").getUnclippedBoundsInRoot())
+            assertEquals(back, compose.onNodeWithTag("club-reading-back").assertIsDisplayed().getUnclippedBoundsInRoot())
+            assertEquals(index + 1, reads.get())
+        }
+        compose.onNodeWithTag("club-reading-back").performClick()
+        assertEquals(1, backs.get())
+        assertEquals(2, profiles.get())
+        assertEquals(4, reads.get())
+    }
+
+    @Test fun pendingReadCanBeClosedAndItsLateResultCannotReopenThePage() {
+        landscape()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val completed = AtomicBoolean(false)
+        val reads = AtomicInteger()
+        val backs = AtomicInteger()
+        val visible = mutableStateOf(true)
+        compose.setContent {
+            AtoutiaTheme {
+                Box(Modifier.requiredSize(640.dp, 320.dp)) {
+                    if (visible.value) OfflineStatisticsScreen(loadStatistics = {
+                        reads.incrementAndGet()
+                        entered.countDown()
+                        check(release.await(20, TimeUnit.SECONDS))
+                        completed.set(true)
+                        OfflineStatistics()
+                    }, onHome = { backs.incrementAndGet(); visible.value = false })
+                    else Text("Lecture fermée")
+                }
+            }
+        }
+        try {
+            compose.waitUntil(5_000) { entered.count == 0L }
+            compose.onNodeWithTag("club-reading-loading").assertIsDisplayed()
+            compose.onNodeWithTag("club-reading-back").assertIsDisplayed().assertIsEnabled().performClick()
+            compose.onNodeWithText("Lecture fermée").assertIsDisplayed()
+            release.countDown()
+            compose.waitUntil(5_000) { completed.get() }
+            compose.waitForIdle()
+            compose.onNodeWithTag("offline-statistics-screen").assertDoesNotExist()
+            compose.onNodeWithTag("offline-statistics-ready").assertDoesNotExist()
+            assertEquals(1, reads.get())
+            assertEquals(1, backs.get())
+        } finally { release.countDown() }
+    }
+
 }

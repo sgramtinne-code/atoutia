@@ -1,5 +1,11 @@
 # ATOUTIA — identité visuelle
 
+## Résultats et progression du club
+
+Les statistiques et le profil solo partagent le fond vert nuit, les panneaux verts et l’ivoire du club. Le panneau principal est souligné d’or ; les textes secondaires restent contrastés. Le bilan sépare les compteurs et le dernier résultat ; les objectifs disposent chacun d’une progression et d’un statut textuel « Accompli » ou « En cours », sans dépendre uniquement de la couleur.
+
+Le bandeau et le retour restent fixes, avec une cible de 48 dp minimum. Le profil large répartit le palier et les objectifs en deux panneaux défilants ; un écran compact ou à texte augmenté adopte une colonne. Les titres se raccourcissent à texte 200 % pour laisser les résultats visibles. Le chargement et les erreurs utilisent les mêmes surfaces. Ces écrans lisent les agrégats existants et ne créent ni sauvegarde ni partie.
+
 ## Paramètres du club
 
 Les paramètres gardent le fond vert nuit et les textes ivoire, avec un contour doré et un bouton radio pour le choix actif. Toute la ligne est sélectionnable, avec un rôle accessible RadioButton ou Switch. Le retour et le statut d’enregistrement restent fixes ; les contenus défilent en deux panneaux sur un paysage large, en une colonne sur un écran étroit ou à texte augmenté. Les textes restent complets et utilisent la taille système. À texte 200 %, le titre devient « Réglages », les choix précèdent les longues explications et la première option apparaît dès l’ouverture.

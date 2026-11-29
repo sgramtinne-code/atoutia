@@ -1,5 +1,15 @@
 # ATOUTIA — bilan global, exigences et feuille de route
 
+## Statistiques et profil aux couleurs du club — 29 novembre 2026
+
+Les statistiques solo et le profil adoptent le vert nuit, l’ivoire et l’or du club. Le bilan distingue les compteurs et la dernière partie ; le profil met en avant le palier, sa progression et les six objectifs. Le retour reste fixe et accessible pendant le défilement et la lecture. Sur paysage large, le profil dispose de deux panneaux défilants indépendants ; un écran compact ou à texte augmenté utilise une colonne. À texte 200 %, les titres courts réservent la place aux résultats.
+
+Ce lot reste en lecture seule : mêmes compteurs, arrondi du taux de victoire, paliers et objectifs. Le lecteur existant garde son exécution IO, sa gestion d’erreur et son réessai ; aucune écriture de statistiques, nouveau runtime, migration ou modification de replay. Chargement, résultat vide et erreur suivent aussi l’identité du club. Les anciennes assertions de navigation sont adaptées au retour désormais fixe ; les protections du replay et de l’overlay sont conservées.
+
+Deux scénarios instrumentés supplémentaires couvrent les cibles de 48 dp, le retour fixe, l’accès aux six objectifs à 820 × 400/640 × 320 dp et texte 1,3/2, l’absence de relecture pendant le défilement et la sortie pendant une lecture bloquée. Attendus : 6 tests profil, 31 paysage, 7 paramètres/tutoriel, 5 visuels, 88 instrumentés et 47 captures synthétiques. Le SHA final et les résultats réels sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-profile). Aucun essai appareil assistant revendiqué ; aucune observation privée publiée.
+
+Socle `2585d98` (PR nº 65), trois CI après fusion réussies : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46299329461), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46299329395), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46299329389). Online, backend, diffusion et entraînement GPU restent en pause. Après livraison : consulter Statistiques solo, ouvrir Mon profil solo, faire défiler les objectifs, revenir puis reprendre le solo ; aucune partie complète ni nouvelle partie imposée. Prochaine harmonisation : tutoriel, puis revue du confort et des transitions de partie.
+
 ## Paramètres solo aux couleurs du club — 29 novembre 2026
 
 Les paramètres utilisent le vert nuit, l’ivoire et l’or de l’accueil et de la table. Le retour à l’accueil reste fixe pendant le défilement. Les styles PNJ, le rythme et la confirmation disposent de grandes lignes sélectionnables ; deux panneaux défilants sont proposés en paysage large et une colonne sur écran compact ou à texte augmenté. À texte 200 %, le titre est raccourci en « Réglages » et les choix précèdent les longues explications ; la première option reste visible dès l’ouverture. Un statut fixe annonce l’enregistrement ou son échec. La sélection précédente reste affichée jusqu’à une écriture réussie ; les commandes et le retour sont bloqués pendant cette écriture.

@@ -1,30 +1,17 @@
 package tech.devoo.atoutia.offline
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette as Club
+import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,40 +42,56 @@ internal fun rememberOfflineStatistics(loadStatistics: () -> OfflineStatistics):
 @Composable
 internal fun OfflineStatisticsScreen(loadStatistics: () -> OfflineStatistics, onHome: () -> Unit, onProfile: (() -> Unit)? = null) {
     val read = rememberOfflineStatistics(loadStatistics)
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Statistiques solo", style = MaterialTheme.typography.headlineMedium)
-            OutlinedButton(onClick = onHome) { Text("Retour à l’accueil") }
-            if (onProfile != null) OutlinedButton(onClick = onProfile) { Text("Mon profil solo") }
+    ClubReadingLayout("Statistiques solo", "Bilan solo", "Retour à l’accueil", "offline-statistics-screen", onHome) { wide ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val current = read.value
-            if (read.failed) {
-                Text("Les statistiques n’ont pas pu être chargées.")
-                Button(onClick = read.retry) { Text("Réessayer") }
-            } else if (current == null) {
-                CircularProgressIndicator()
+            if (current == null) {
+                ClubReadingLoad(read.failed, "Les statistiques n’ont pas pu être chargées.", read.retry, "offline-statistics-error")
+                if (onProfile != null) ProfileLink(onProfile)
             } else {
-                OutlinedCard(Modifier.fillMaxWidth().testTag("offline-statistics-ready")) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Parties terminées : ${current.completed}")
-                        Text("Victoires : ${current.wins}")
-                        Text("Défaites : ${current.losses}")
-                        val rate = if (current.completed == 0L) "—" else
-                            "${(100.0 * current.wins.toDouble() / current.completed.toDouble()).roundToInt()} %"
-                        Text("Taux de victoire : $rate")
-                    }
-                }
-                val last = current.lastResult
-                if (last == null) {
-                    Text("Termine une partie solo pour commencer tes statistiques.")
+                if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StatisticsTotals(current, Modifier.weight(0.54f))
+                    StatisticsLastResult(current, onProfile, Modifier.weight(0.46f))
                 } else {
-                    Text(if (last.winner == MatchTeam.TEAM_0) "Dernière partie : victoire" else "Dernière partie : défaite")
-                    Text("Votre équipe : ${last.team0} · Adversaires : ${last.team1}")
+                    StatisticsTotals(current)
+                    StatisticsLastResult(current, onProfile)
                 }
-                Text("Enregistrées sur cet appareil. Les parties en cours ne sont pas comptées.")
+                ClubReadingNote("Enregistrées sur cet appareil. Les parties en cours ne sont pas comptées.")
             }
         }
     }
+}
+
+@Composable
+private fun StatisticsTotals(current: OfflineStatistics, modifier: Modifier = Modifier) {
+    ClubReadingCard(modifier.testTag("offline-statistics-ready"), emphasized = true) {
+        Text("Parties terminées : ${current.completed}", color = Club.cream,
+            fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Victoires : ${current.wins}", color = Club.gold, fontSize = 16.sp, lineHeight = 22.sp)
+        Text("Défaites : ${current.losses}", color = Club.muted, fontSize = 16.sp, lineHeight = 22.sp)
+        val rate = if (current.completed == 0L) "—" else
+            "${(100.0 * current.wins.toDouble() / current.completed.toDouble()).roundToInt()} %"
+        Text("Taux de victoire : $rate", color = Club.cream, fontSize = 16.sp, lineHeight = 22.sp)
+    }
+}
+
+@Composable
+private fun StatisticsLastResult(current: OfflineStatistics, onProfile: (() -> Unit)?, modifier: Modifier = Modifier) {
+    ClubReadingCard(modifier) {
+        val last = current.lastResult
+        if (last == null) {
+            Text("Votre première partie", color = Club.cream, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            ClubReadingNote("Termine une partie solo pour commencer tes statistiques.")
+        } else {
+            Text(if (last.winner == MatchTeam.TEAM_0) "Dernière partie : victoire" else "Dernière partie : défaite",
+                color = if (last.winner == MatchTeam.TEAM_0) Club.gold else Club.cream, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            ClubReadingNote("Votre équipe : ${last.team0} · Adversaires : ${last.team1}")
+        }
+        if (onProfile != null) ProfileLink(onProfile)
+    }
+}
+
+@Composable
+private fun ProfileLink(onProfile: () -> Unit) {
+    AtoutiaActionButton("Mon profil solo", onProfile, Modifier.fillMaxWidth().testTag("statistics-profile"), primary = true)
 }

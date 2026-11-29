@@ -197,7 +197,7 @@ class OfflineSoloInstrumentedTest {
         }
         assertEquals(0, runtimeStarts.get())
         assertEquals(0, onlineStarts.get())
-        compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
     }
 
