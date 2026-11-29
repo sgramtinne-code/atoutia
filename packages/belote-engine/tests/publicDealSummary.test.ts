@@ -20,6 +20,24 @@ function finishDeal(initial: MatchMachineState) {
 }
 
 describe("public last deal summary", () => {
+  it.each([
+    { seed: 1, status: "CONTRACT_FAILED", awarded: { TEAM_0: 162, TEAM_1: 20 }, pending: 0, capot: null, belote: "TEAM_1" },
+    { seed: 70, status: "CONTRACT_MADE", awarded: { TEAM_0: 0, TEAM_1: 252 }, pending: 0, capot: "TEAM_1", belote: null },
+    { seed: 174, status: "LITIGE", awarded: { TEAM_0: 81, TEAM_1: 0 }, pending: 81, capot: null, belote: null },
+  ])("captures a real $status deal, including capot or imprenable Belote, for seed $seed", ({ seed, status, awarded, pending, capot, belote }) => {
+    const { state } = finishDeal(createMatchMachine({ baseSeed: seed }));
+    expect(state.lastDealSummary).toMatchObject({ status, awardedPoints: awarded, pendingLitigePoints: pending,
+      capotTeam: capot, beloteTeam: belote });
+  });
+
+  it.each([CURRENT_MATCH_RULES_VERSION, LEGACY_MATCH_RULES_VERSION] as const)("reports the actual previous-litige recipient under %s without changing its award", (rulesVersion) => {
+    const initial = createMatchMachine({ baseSeed: 1, rulesVersion });
+    const { state } = finishDeal({ ...initial, litigeState: { pendingPoints: 81 },
+      currentDeal: { ...initial.currentDeal, litigeState: { pendingPoints: 81 } } });
+    expect(state.lastDealSummary).toMatchObject({ status: "CONTRACT_FAILED", carriedLitigePoints: 81, pendingLitigePoints: 0,
+      awardedPoints: rulesVersion === CURRENT_MATCH_RULES_VERSION ? { TEAM_0: 243, TEAM_1: 20 } : { TEAM_0: 162, TEAM_1: 101 } });
+  });
+
   it("keeps the legacy public shape and exposes no result before a deal completes", () => {
     const state = createMatchMachine({ baseSeed: 1000 });
     const snapshot = createPlayerClientSnapshot(state, "PLAYER_0");

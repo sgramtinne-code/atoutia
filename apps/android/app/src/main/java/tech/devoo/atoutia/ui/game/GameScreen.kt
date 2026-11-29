@@ -340,7 +340,7 @@ internal fun GameScreen(
 
     val controlsContent:
         @Composable (Boolean) -> Unit = { includeHand ->
-            if (!isForfeitCompleted) publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it) }
+            if (!isMatchCompleted) publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it) }
             if (!isMatchCompleted && publicMatch.phase == DealPhase.PLAYING && publicMatch.taker != null) {
                 ContractSummary(localPlayer = session.player, taker = publicMatch.taker)
             }
@@ -433,6 +433,7 @@ internal fun GameScreen(
                         onHome,
                 )
             }
+            if (score.completed && !isForfeitCompleted) publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it) }
             if (!includeHand) {
                 Text(
                     "Donne ${publicMatch.dealNumber} · Donneur J${publicMatch.dealer.ordinal + 1} · " +

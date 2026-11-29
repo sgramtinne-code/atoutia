@@ -336,6 +336,13 @@ class LandscapeGameScreenInstrumentedTest {
         compose.onNodeWithTag("deal-summary-dialog").assertDoesNotExist()
         compose.onNodeWithText("Bilan de la donne 2").performScrollTo().assertIsDisplayed()
         assertHandVisible(session)
+        compose.runOnIdle { displayedSession.value = withSummary(fixture(PlayerActionMode.MATCH_FINISHED), summary) }
+        compose.onNodeWithTag("match-result-title").performScrollTo().assertIsDisplayed().assertTextEquals("Victoire !")
+        compose.onNodeWithTag("match-replay").assertIsDisplayed()
+        compose.onNodeWithTag("open-deal-summary").performScrollTo().performClick()
+        compose.onNodeWithTag("deal-summary-dialog").assertIsDisplayed()
+        compose.onNodeWithTag("close-deal-summary").performClick()
+        compose.onNodeWithTag("match-replay").assertIsDisplayed()
     }
 
     @Test fun forfeitDoesNotOfferACachedDealAsItsFinalResult() {
