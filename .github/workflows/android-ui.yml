@@ -279,15 +279,15 @@ jobs:
           import os, re
           from pathlib import Path
           result = (Path(os.environ["RUNNER_TEMP"]) / "atoutia-visual-result.txt").read_text()
-          if not re.search(r"^OK \(4 tests\)\s*$", result, re.MULTILINE):
-              raise SystemExit("The four visual identity tests did not all pass.")
+          if not re.search(r"^OK \(5 tests\)\s*$", result, re.MULTILINE):
+              raise SystemExit("The five visual identity tests did not all pass.")
           PYTHON
       - name: Collect synthetic visual QA screenshots
         if: ${{ !cancelled() }}
         timeout-minutes: 1
         run: |
           mkdir -p "$RUNNER_TEMP/atoutia-visuals"
-          for screenshot in solo-redesign-result.png solo-redesign-wide.png solo-redesign-compact.png solo-redesign-bidding.png actions-bid-light.png actions-bid-dark.png solo-actions-first.png table-solo-light.png table-solo-dark.png table-felt-light.png table-felt-dark.png table-bidding.png home-solo-dark.png home-solo-light.png home-solo-large-text.png home-dark.png home-light.png home-large-text.png cards-dark.png lobby-waiting.png lobby-ready.png lobby-players.png hand-expanded.png join-entry.png join-ready.png join-narrow.png invitation-actions.png result-win.png result-loss.png game-teams.png score-stacked.png contract-game.png contract-taking.png contract-defense.png deal-made.png deal-litige.png deal-passed.png; do
+          for screenshot in home-club-wide.png solo-redesign-result.png solo-redesign-wide.png solo-redesign-compact.png solo-redesign-bidding.png actions-bid-light.png actions-bid-dark.png solo-actions-first.png table-solo-light.png table-solo-dark.png table-felt-light.png table-felt-dark.png table-bidding.png home-solo-dark.png home-solo-light.png home-solo-large-text.png home-dark.png home-light.png home-large-text.png cards-dark.png lobby-waiting.png lobby-ready.png lobby-players.png hand-expanded.png join-entry.png join-ready.png join-narrow.png invitation-actions.png result-win.png result-loss.png game-teams.png score-stacked.png contract-game.png contract-taking.png contract-defense.png deal-made.png deal-litige.png deal-passed.png; do
             target="$RUNNER_TEMP/atoutia-visuals/$screenshot"
             # adb shell can forward run-as/cat errors to stdout; a missing capture is not a PNG.
             if ! timeout 5s adb -s emulator-5554 shell run-as tech.devoo.atoutia test -f "cache/visual-qa/$screenshot"; then
@@ -302,7 +302,7 @@ jobs:
           from pathlib import Path
           paths = list((Path(os.environ["RUNNER_TEMP"]) / "atoutia-visuals").glob("*.png"))
           if "${{ job.status }}" == "success":
-              assert len(paths) == 37, "All expected synthetic screenshots must be collected on success"
+              assert len(paths) == 38, "All expected synthetic screenshots must be collected on success"
           for path in paths:
               data = path.read_bytes()
               assert data[:8] == b"\x89PNG\r\n\x1a\n", path

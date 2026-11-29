@@ -1,5 +1,6 @@
 package tech.devoo.atoutia.ui.game
 
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,8 +17,8 @@ import tech.devoo.atoutia.network.game.PlayerCard
 internal fun SoloHandRail(hand: List<PlayerCard>, legalCards: List<PlayerCard>, canPlay: Boolean,
     busy: Boolean, size: BeloteCardSize, onPlayCard: ((PlayerCard) -> Unit)?) {
     Surface(Modifier.fillMaxWidth().height(size.height + 8.dp).testTag("player-hand"),
-        color = SoloPalette.raised, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        border = BorderStroke(1.dp, SoloPalette.gold.copy(alpha = 0.2f))) {
+        color = AtoutiaClubPalette.raised, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        border = BorderStroke(1.dp, AtoutiaClubPalette.gold.copy(alpha = 0.2f))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.Bottom) {
             hand.forEach { card ->

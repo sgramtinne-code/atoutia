@@ -1,5 +1,16 @@
 # Reprise ATOUTIA — checkpoint du 29 novembre 2026
 
+## Accueil du club et marque vectorielle — 29 novembre 2026
+
+L’accueil de production solo prolonge désormais la scène de partie : fond vert nuit, texte ivoire, action principale dorée et portraits locaux de Marcel, Éloïse et Samir. L’entrée « Jouer en solo » délègue toujours au parcours de reprise existant ; le menu ne lit pas de sauvegarde et ne crée pas de runtime. Statistiques solo, Paramètres et Tutoriel gardent leurs destinations. Les grandes tailles de texte adoptent une colonne défilante et conservent l’action principale visible. L’accueil de développement online opt-in conserve son rendu historique.
+
+La palette du club et la politique des icônes système sont partagées dans `ui/theme/AtoutiaClub.kt`. Le pique de marque est dessiné localement en vecteurs, avec une couleur stable dans l’accueil et le bandeau de partie. La restauration des barres système supprime les deux safe calls Kotlin inutiles du lot précédent sans masquer d’avertissement. Les portraits existants sont réutilisés ; aucune nouvelle génération ou dépendance distante.
+
+Le scénario visuel supplémentaire vérifie le menu à 820 × 400 dp/texte 1,3, ses cibles et textes complets, le contraste clair/sombre et la restauration des icônes système à la sortie. Les contrôles du menu à 640 × 320 dp/texte 1,3 et 2 restent actifs. Attendus : 31 paysage, 5 visuels, 84 instrumentés et 38 captures synthétiques. Le SHA final et les résultats de CI seront consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-home). Aucune installation appareil assistant revendiquée ; les observations privées ne sont pas publiées.
+
+Socle `dbac42e` (PR nº 63), avec trois CI après fusion réussies : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46277574592), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46277574504), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46277574509). Les règles, PNJ, bundle, replay AtomicFile, statistiques et confirmations sont conservés. Backend, online, diffusion et entraînement GPU restent en pause. Contrôle après mise à jour : revenir à l’accueil depuis le solo, consulter les trois destinations secondaires puis reprendre la partie existante, sans effacer les données.
+
+
 ## Refonte de la scène solo — 29 novembre 2026
 
 Le solo adopte une composition propre : scène vert nuit, tapis ovale sur toute la largeur, portraits originaux de Marcel, Éloïse et Samir, et main complète fixe en bas. L’ancien écran avec table à gauche et commandes à droite reste réservé au code online en pause. Les sections visuelles historiques ci-dessous ne décrivent donc plus la disposition solo courante.

@@ -1,11 +1,5 @@
 package tech.devoo.atoutia.ui.game
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import androidx.core.view.WindowCompat
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -17,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,20 +20,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import tech.devoo.atoutia.network.game.*
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
+import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
+import tech.devoo.atoutia.ui.theme.AtoutiaSpade
 import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 
 /** A local scene, with no dependency on a network session or a second rules engine. */
-internal object SoloPalette {
-    val background = Color(0xFF071C1A)
-    val raised = Color(0xFF102C29)
-    val felt = Color(0xFF125B42)
-    val glow = Color(0xFF1B6A50)
-    val cream = Color(0xFFFFF5E6)
-    val muted = Color(0xFFB6C8BA)
-    val gold = Color(0xFFE7C16B)
-    val red = Color(0xFFFFB9B0)
-}
-
 @Composable
 internal fun SoloGameScreen(
     session: GameViewState,
@@ -57,19 +42,7 @@ internal fun SoloGameScreen(
     onNewGame: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val view = LocalView.current
-    val window = LocalContext.current.soloActivity()?.window
-    DisposableEffect(window, view) {
-        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
-        val lightStatus = bars?.isAppearanceLightStatusBars
-        val lightNavigation = bars?.isAppearanceLightNavigationBars
-        bars?.isAppearanceLightStatusBars = false
-        bars?.isAppearanceLightNavigationBars = false
-        onDispose {
-            if (lightStatus != null) bars?.isAppearanceLightStatusBars = lightStatus
-            if (lightNavigation != null) bars?.isAppearanceLightNavigationBars = lightNavigation
-        }
-    }
+    AtoutiaClubSystemBars()
     val snapshot = session.document.snapshot
     val match = snapshot.match
     val publicMatch = match.publicMatch
@@ -86,7 +59,7 @@ internal fun SoloGameScreen(
     if (options) SoloOptions(session, botTitle, botDetails, busy,
         onClose = { options = false }, onNewGame = onNewGame?.let { callback -> { options = false; callback() } })
 
-    BoxWithConstraints(modifier.fillMaxSize().background(SoloPalette.background).safeDrawingPadding()
+    BoxWithConstraints(modifier.fillMaxSize().background(AtoutiaClubPalette.background).safeDrawingPadding()
         .padding(horizontal = 8.dp).testTag("solo-scene")) {
         val handSize = if (maxWidth >= 720.dp && maxHeight >= 330.dp) BeloteCardSize.MEDIUM else BeloteCardSize.SMALL
         val showWordmark = maxWidth >= 720.dp
@@ -118,28 +91,31 @@ private fun SoloHeader(session: GameViewState, busy: Boolean, home: (() -> Unit)
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { home?.invoke() }, enabled = !busy && home != null,
             modifier = Modifier.size(48.dp).testTag("solo-home").semantics { contentDescription = "Retour à l’accueil" }) {
-            Text("‹", color = SoloPalette.cream, fontSize = 32.sp)
+            Text("‹", color = AtoutiaClubPalette.cream, fontSize = 32.sp)
         }
-        if (wordmark) Text("♠  ATOUTIA", color = SoloPalette.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (wordmark) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AtoutiaSpade(Modifier.size(24.dp))
+            Text("ATOUTIA", color = AtoutiaClubPalette.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
         Column(Modifier.weight(1f).testTag("game-hud")) {
             SoloScore("Votre équipe", if (own0) match.score.scores.team0 else match.score.scores.team1, "hud-own-score")
             SoloScore("Adversaires", if (own0) match.score.scores.team1 else match.score.scores.team0, "hud-opponent-score")
         }
         Column(Modifier.width(142.dp), horizontalAlignment = Alignment.End) {
             Text("Atout ${match.trumpSuit?.soloSymbol() ?: "—"} ${match.trumpSuit?.soloSuit() ?: ""}".trim(),
-                Modifier.testTag("hud-trump"), color = if (match.trumpSuit in listOf(CardSuit.HEARTS, CardSuit.DIAMONDS)) SoloPalette.red else SoloPalette.cream,
+                Modifier.testTag("hud-trump"), color = if (match.trumpSuit in listOf(CardSuit.HEARTS, CardSuit.DIAMONDS)) AtoutiaClubPalette.red else AtoutiaClubPalette.cream,
                 fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
             Text("Objectif : ${match.score.targetScore}", Modifier.testTag("hud-target"),
-                color = SoloPalette.muted, fontSize = 12.sp, lineHeight = 16.sp)
+                color = AtoutiaClubPalette.muted, fontSize = 12.sp, lineHeight = 16.sp)
         }
         if (canExpand) TextButton(expand, enabled = !busy,
             modifier = Modifier.width(72.dp).height(48.dp).testTag("expand-player-hand")
                 .semantics { contentDescription = "Agrandir la main" }, contentPadding = PaddingValues(4.dp)) {
-            Text("Main ↗", color = SoloPalette.cream, fontSize = 14.sp)
+            Text("Main ↗", color = AtoutiaClubPalette.cream, fontSize = 14.sp)
         }
         IconButton(options, enabled = !busy, modifier = Modifier.size(48.dp).testTag("solo-options")
             .semantics { contentDescription = "Options de la partie" }) {
-            Text("⋯", color = SoloPalette.cream, fontSize = 28.sp)
+            Text("⋯", color = AtoutiaClubPalette.cream, fontSize = 28.sp)
         }
     }
 }
@@ -147,9 +123,9 @@ private fun SoloHeader(session: GameViewState, busy: Boolean, home: (() -> Unit)
 @Composable
 private fun SoloScore(label: String, score: Int, tag: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.weight(1f).testTag("$tag-label"), color = SoloPalette.muted,
+        Text(label, Modifier.weight(1f).testTag("$tag-label"), color = AtoutiaClubPalette.muted,
             fontSize = 12.sp, lineHeight = 16.sp)
-        Text(score.toString(), Modifier.testTag(tag), color = SoloPalette.cream,
+        Text(score.toString(), Modifier.testTag(tag), color = AtoutiaClubPalette.cream,
             fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -189,10 +165,4 @@ internal fun CardSuit.soloSuit(): String = when (this) {
 }
 internal fun CardSuit.soloSymbol(): String = when (this) {
     CardSuit.CLUBS -> "♣\uFE0E"; CardSuit.DIAMONDS -> "♦\uFE0E"; CardSuit.HEARTS -> "♥\uFE0E"; CardSuit.SPADES -> "♠\uFE0E"
-}
-
-private tailrec fun Context.soloActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.soloActivity()
-    else -> null
 }

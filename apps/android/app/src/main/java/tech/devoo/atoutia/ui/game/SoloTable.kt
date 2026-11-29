@@ -1,5 +1,6 @@
 package tech.devoo.atoutia.ui.game
 
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -49,10 +50,10 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
             val margin = 2.dp.toPx()
             val origin = Offset(margin, margin)
             val oval = Size(size.width - margin * 2, size.height - margin * 2)
-            drawOval(Brush.radialGradient(listOf(SoloPalette.glow, SoloPalette.felt, SoloPalette.raised),
+            drawOval(Brush.radialGradient(listOf(AtoutiaClubPalette.glow, AtoutiaClubPalette.felt, AtoutiaClubPalette.raised),
                 center = center, radius = size.width * 0.65f), origin, oval)
-            drawOval(SoloPalette.gold.copy(alpha = 0.5f), origin, oval, style = Stroke(1.dp.toPx()))
-            drawOval(SoloPalette.gold.copy(alpha = 0.16f), Offset(margin + 5.dp.toPx(), margin + 5.dp.toPx()),
+            drawOval(AtoutiaClubPalette.gold.copy(alpha = 0.5f), origin, oval, style = Stroke(1.dp.toPx()))
+            drawOval(AtoutiaClubPalette.gold.copy(alpha = 0.16f), Offset(margin + 5.dp.toPx(), margin + 5.dp.toPx()),
                 Size(oval.width - 10.dp.toPx(), oval.height - 10.dp.toPx()), style = Stroke(1.dp.toPx()))
         }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
@@ -71,8 +72,8 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (actions.mode != PlayerActionMode.BID) Text(
                             if (busy) "Validation de l’enchère…" else "${current?.soloName() ?: "La table"} réfléchit…",
-                            color = SoloPalette.cream, fontSize = 14.sp)
-                        else if (!compact) Text("À vous d’enchérir", color = SoloPalette.cream, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            color = AtoutiaClubPalette.cream, fontSize = 14.sp)
+                        else if (!compact) Text("À vous d’enchérir", color = AtoutiaClubPalette.cream, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         actions.biddingActions.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 row.forEach { action -> SoloBidButton(action, !busy && onBid != null,
@@ -92,13 +93,13 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                         else -> "${current.soloName()} joue…"
                     }
                     Text(status, Modifier.weight(1f).testTag("table-seat-${session.player.name}"),
-                        color = SoloPalette.cream, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+                        color = AtoutiaClubPalette.cream, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
                     match.taker?.let {
                         Text(if (it.matchTeam() == session.player.matchTeam()) "Votre équipe prend" else "Votre équipe défend",
-                            Modifier.testTag("solo-contract-chip"), color = SoloPalette.cream, fontSize = 12.sp, lineHeight = 17.sp)
+                            Modifier.testTag("solo-contract-chip"), color = AtoutiaClubPalette.cream, fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                    Text("Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.background(SoloPalette.raised, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).testTag("table-trick-status"),
-                        color = SoloPalette.gold, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.background(AtoutiaClubPalette.raised, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).testTag("table-trick-status"),
+                        color = AtoutiaClubPalette.gold, fontSize = 12.sp, lineHeight = 17.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 40.dp),
                     verticalAlignment = Alignment.Top) {
@@ -106,11 +107,11 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             val card = match.currentTrick?.plays?.firstOrNull { it.player == player }?.card
                             if (card != null) BeloteCard(card, Modifier.testTag("table-card-${player.name}"), size = BeloteCardSize.SMALL)
-                            else Box(Modifier.size(54.dp, 76.dp).border(1.dp, SoloPalette.cream.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                            else Box(Modifier.size(54.dp, 76.dp).border(1.dp, AtoutiaClubPalette.cream.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
                                 .semantics { contentDescription = "${player.soloName()} n’a pas encore joué" }, contentAlignment = Alignment.Center) {
-                                Text("♠", color = SoloPalette.cream.copy(alpha = 0.16f), fontSize = 28.sp)
+                                Text("♠", color = AtoutiaClubPalette.cream.copy(alpha = 0.16f), fontSize = 28.sp)
                             }
-                            if (!compact) Text(player.soloName(), color = SoloPalette.cream, fontSize = 12.sp, lineHeight = 16.sp)
+                            if (!compact) Text(player.soloName(), color = AtoutiaClubPalette.cream, fontSize = 12.sp, lineHeight = 16.sp)
                         }
                     }
                 }
@@ -132,24 +133,24 @@ private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current
         PlayerPosition.PLAYER_2 -> R.drawable.solo_eloise
         else -> R.drawable.solo_samir
     }
-    Row(modifier.padding(horizontal = 4.dp).background(SoloPalette.raised, RoundedCornerShape(24.dp)).testTag("table-seat-${player.name}").semantics {
+    Row(modifier.padding(horizontal = 4.dp).background(AtoutiaClubPalette.raised, RoundedCornerShape(24.dp)).testTag("table-seat-${player.name}").semantics {
         contentDescription = "${player.soloName()}, ${if (player == PlayerPosition.PLAYER_2) "partenaire" else "adversaire"}, J${player.ordinal + 1}" +
             (if (match.dealer == player) ", donneur" else "") + (if (match.taker == player) ", preneur" else "") +
             (if (current == player) ", à jouer" else "")
     }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(if (compact) 24.dp else 48.dp).clip(CircleShape)
-            .border(if (current == player) 2.dp else 1.dp, if (current == player) SoloPalette.gold else SoloPalette.muted.copy(alpha = 0.35f), CircleShape)) {
+            .border(if (current == player) 2.dp else 1.dp, if (current == player) AtoutiaClubPalette.gold else AtoutiaClubPalette.muted.copy(alpha = 0.35f), CircleShape)) {
             Image(painterResource(portrait), contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
                 contentScale = ContentScale.Crop)
         }
         val markers = listOfNotNull(if (match.dealer == player) "D" else null, if (match.taker == player) "P" else null).joinToString(" · ")
         Column {
-            Text(player.soloName() + if (compact) " · ${if (player == PlayerPosition.PLAYER_2) "Alliée" else "Adversaire"}" else "", color = SoloPalette.cream,
+            Text(player.soloName() + if (compact) " · ${if (player == PlayerPosition.PLAYER_2) "Alliée" else "Adversaire"}" else "", color = AtoutiaClubPalette.cream,
                 fontSize = if (compact) 11.sp else 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
             if (!compact) Text((if (player == PlayerPosition.PLAYER_2) "Partenaire" else "Adversaire") + if (markers.isNotEmpty()) " · $markers" else "",
-                color = SoloPalette.muted, fontSize = 11.sp, lineHeight = 14.sp)
+                color = AtoutiaClubPalette.muted, fontSize = 11.sp, lineHeight = 14.sp)
         }
     }
 }
@@ -160,9 +161,9 @@ private fun SoloBidButton(action: BiddingActionSnapshot, enabled: Boolean, onCli
     Button(onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp).testTag(
         if (take == null) "bidding-pass" else "bidding-take-${take.suit.name}"),
         shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-        border = if (take == null) BorderStroke(1.dp, SoloPalette.gold) else null,
-        colors = ButtonDefaults.buttonColors(containerColor = if (take == null) SoloPalette.raised else SoloPalette.gold,
-            contentColor = if (take == null) SoloPalette.cream else SoloPalette.background)) {
+        border = if (take == null) BorderStroke(1.dp, AtoutiaClubPalette.gold) else null,
+        colors = ButtonDefaults.buttonColors(containerColor = if (take == null) AtoutiaClubPalette.raised else AtoutiaClubPalette.gold,
+            contentColor = if (take == null) AtoutiaClubPalette.cream else AtoutiaClubPalette.background)) {
         Text(if (take == null) "Passer" else "Prendre à ${take.suit.soloSuit()}", fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold)
     }

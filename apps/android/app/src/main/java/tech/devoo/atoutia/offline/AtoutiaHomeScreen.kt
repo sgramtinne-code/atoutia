@@ -26,6 +26,10 @@ import androidx.compose.ui.unit.sp
 /** Presentation only. Entering the menu never creates a runtime or reads a saved match. */
 @Composable
 internal fun AtoutiaHomeScreen(modifier: Modifier = Modifier, onlineEnabled: Boolean = true, onSelect: (String) -> Unit) {
+    if (!onlineEnabled) {
+        AtoutiaClubHome(modifier, onSelect)
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxSize().testTag("game-mode-menu"), color = colors.background) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
