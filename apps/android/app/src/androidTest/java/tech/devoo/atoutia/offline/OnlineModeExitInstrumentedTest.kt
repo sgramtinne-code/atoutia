@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -234,14 +235,14 @@ class OnlineModeExitInstrumentedTest {
         val onlineEnabled = mutableStateOf(true)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
+            // Save the ONLINE destination first, then disable online between disposal and restore.
+            DisposableEffect(Unit) { onDispose { onlineEnabled.value = false } }
             SmallScreen { GameModeHost(initialMode = "ONLINE", onlineEnabled = onlineEnabled.value,
                 controllerFactory = { error("No solo opened") },
                 onlineContent = { Online(services, it) }) }
         }
         compose.onNodeWithTag("online-mode-menu").assertIsDisplayed()
         val calls = compose.runOnIdle { services.authReplies.size }
-        compose.runOnIdle { onlineEnabled.value = false }
-        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
         compose.onNodeWithTag("home-online").assertDoesNotExist()
