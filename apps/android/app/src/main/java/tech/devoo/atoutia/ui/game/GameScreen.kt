@@ -271,6 +271,7 @@ internal fun GameScreen(
                     Modifier.fillMaxWidth(),
 
                 compact = compact,
+                showRevision = !local,
             )
         }
 

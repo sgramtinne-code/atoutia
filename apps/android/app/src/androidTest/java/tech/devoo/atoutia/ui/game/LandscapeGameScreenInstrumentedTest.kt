@@ -149,6 +149,7 @@ class LandscapeGameScreenInstrumentedTest {
     }
 
     @Test fun stackedHudKeepsFourDigitScoresAndUnknownContractReadable() {
+        val showRevision = mutableStateOf(true)
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
@@ -156,7 +157,8 @@ class LandscapeGameScreenInstrumentedTest {
                     Box(Modifier.requiredSize(360.dp, 320.dp).testTag("test-viewport")) {
                         GameHud(localPlayer = PlayerPosition.PLAYER_3, dealNumber = 12,
                             dealer = PlayerPosition.PLAYER_1, taker = null, trumpSuit = null,
-                            scoreTeam0 = 1024, scoreTeam1 = 1234, targetScore = 1500, revision = 100)
+                            scoreTeam0 = 1024, scoreTeam1 = 1234, targetScore = 1500, revision = 100,
+                            showRevision = showRevision.value)
                     }
                 }
             }
@@ -170,6 +172,9 @@ class LandscapeGameScreenInstrumentedTest {
             assertCompleteText(tag)
         }
         captureResult("score-stacked.png")
+        compose.runOnIdle { showRevision.value = false }
+        compose.onNodeWithText("Donne 12 · Donneur J2 · Preneur —").assertIsDisplayed()
+        compose.onNodeWithText("Donne 12 · Donneur J2 · Preneur — · R100").assertDoesNotExist()
     }
 
     @Test fun contractFollowsEveryViewerAndTakerWithoutMovingTheHand() {
@@ -610,6 +615,8 @@ class LandscapeGameScreenInstrumentedTest {
         assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
         compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed()
         assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+        compose.onNodeWithText("Donne 2 · Donneur J2 · Preneur J3").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Donne 2 · Donneur J2 · Preneur J3 · R12").assertDoesNotExist()
         compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
         compose.onNodeWithTag("expand-player-hand").performScrollTo().assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithTag("expanded-hand").assertDoesNotExist()
