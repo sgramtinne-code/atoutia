@@ -223,6 +223,11 @@ class SoloSettingsTutorialInstrumentedTest {
             val home = compose.onNodeWithTag("settings-home").assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue(home.top >= viewport.top && home.bottom <= viewport.bottom && home.left >= viewport.left && home.right <= viewport.right)
             assertTrue(home.bottom - home.top >= 48.dp)
+            if (index == 2) {
+                val selected = compose.onNodeWithTag("solo-bots-MIXED").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue("A real choice must be visible immediately at font 200%", selected.height >= 48f * compose.activity.resources.displayMetrics.density)
+                compose.onNodeWithTag("solo-bots-MIXED-label", useUnmergedTree = true).assertIsDisplayed()
+            }
             captureSettings(names[index])
             for (tag in tags) {
                 val choice = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertHasClickAction()

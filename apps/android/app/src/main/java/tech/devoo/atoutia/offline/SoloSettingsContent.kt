@@ -67,7 +67,7 @@ private fun SettingsHeader(saving: Boolean, largeText: Boolean, onHome: () -> Un
     val title: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             AtoutiaSpade(Modifier.size(24.dp))
-            Text("Paramètres solo", Modifier.semantics { heading() }, color = Club.cream,
+            Text(if (largeText) "Réglages" else "Paramètres solo", Modifier.semantics { heading() }, color = Club.cream,
                 fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -77,10 +77,7 @@ private fun SettingsHeader(saving: Boolean, largeText: Boolean, onHome: () -> Un
             Text("Retour à l’accueil", fontSize = 14.sp, lineHeight = 18.sp)
         }
     }
-    if (largeText) Column(Modifier.fillMaxWidth().testTag("settings-header"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        title()
-        back(Modifier.fillMaxWidth())
-    } else Row(Modifier.fillMaxWidth().testTag("settings-header"), horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Row(Modifier.fillMaxWidth().testTag("settings-header"), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { title() }
         back(Modifier)
@@ -89,8 +86,9 @@ private fun SettingsHeader(saving: Boolean, largeText: Boolean, onHome: () -> Un
 
 @Composable
 private fun BotChoices(value: SoloPreferences, saving: Boolean, onChange: (SoloPreferences) -> Unit) {
-    SettingsHeading("Styles des PNJ", "settings-bots-heading")
-    SettingsExplanation("Pour la prochaine nouvelle partie. Une partie reprise garde ses PNJ.")
+    val largeText = LocalDensity.current.fontScale > 1.5f
+    SettingsHeading(if (largeText) "PNJ · Prochaine partie" else "Styles des PNJ", "settings-bots-heading")
+    if (!largeText) SettingsExplanation("Pour la prochaine nouvelle partie. Une partie reprise garde ses PNJ.")
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SoloBotTable.entries.forEach { table ->
             SettingsChoice(table.label,
@@ -98,17 +96,20 @@ private fun BotChoices(value: SoloPreferences, saving: Boolean, onChange: (SoloP
                 value.botTable == table, !saving, "solo-bots-${table.name}") { onChange(value.copy(botTable = table)) }
         }
     }
+    if (largeText) SettingsExplanation("Pour la prochaine nouvelle partie. Une partie reprise garde ses PNJ.")
 }
 
 @Composable
 private fun ComfortChoices(value: SoloPreferences, saving: Boolean, failed: Boolean, onChange: (SoloPreferences) -> Unit) {
+    val largeText = LocalDensity.current.fontScale > 1.5f
     SettingsHeading("Rythme des PNJ", "settings-pace-heading")
-    SettingsExplanation("Le temps entre leurs actions. Leur manière de jouer reste identique.")
+    if (!largeText) SettingsExplanation("Le temps entre leurs actions. Leur manière de jouer reste identique.")
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SoloPace.entries.forEach { pace ->
             SettingsChoice(pace.label, null, value.pace == pace, !saving, "solo-pace-${pace.name}") { onChange(value.copy(pace = pace)) }
         }
     }
+    if (largeText) SettingsExplanation("Le temps entre leurs actions. Leur manière de jouer reste identique.")
     Surface(Modifier.fillMaxWidth().toggleable(value.confirmCards, enabled = !saving, role = Role.Switch,
         onValueChange = { onChange(value.copy(confirmCards = it)) }).testTag("solo-confirm-cards"),
         color = Club.raised, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {

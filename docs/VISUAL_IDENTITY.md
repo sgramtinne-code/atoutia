@@ -2,7 +2,7 @@
 
 ## Paramètres du club
 
-Les paramètres gardent le fond vert nuit et les textes ivoire, avec un contour doré et un bouton radio pour le choix actif. Toute la ligne est sélectionnable, avec un rôle accessible RadioButton ou Switch. Le retour et le statut d’enregistrement restent fixes ; les contenus défilent en deux panneaux sur un paysage large, en une colonne sur un écran étroit ou à texte augmenté. Les textes restent complets et utilisent la taille système.
+Les paramètres gardent le fond vert nuit et les textes ivoire, avec un contour doré et un bouton radio pour le choix actif. Toute la ligne est sélectionnable, avec un rôle accessible RadioButton ou Switch. Le retour et le statut d’enregistrement restent fixes ; les contenus défilent en deux panneaux sur un paysage large, en une colonne sur un écran étroit ou à texte augmenté. Les textes restent complets et utilisent la taille système. À texte 200 %, le titre devient « Réglages », les choix précèdent les longues explications et la première option apparaît dès l’ouverture.
 
 Le statut d’erreur conserve une couleur contrastée et une annonce accessible. Une préférence n’apparaît sélectionnée qu’après écriture réussie ; aucune sauvegarde ou politique n’est changée par cette présentation. Les barres système suivent la fenêtre réellement affichée, y compris pour les paramètres ouverts dans un dialogue. Les mêmes couleurs couvrent la préparation et l’erreur de lecture des réglages.
 
