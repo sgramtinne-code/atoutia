@@ -282,8 +282,14 @@ class LandscapeGameScreenInstrumentedTest {
                 DealSummaryStatus.ALL_PASSED -> TeamPointsSnapshot(0, 0)
             }
             val passed = status == DealSummaryStatus.ALL_PASSED
+            val comparison = when (status) {
+                DealSummaryStatus.CONTRACT_MADE -> TeamPointsSnapshot(100, 62)
+                DealSummaryStatus.CONTRACT_FAILED -> TeamPointsSnapshot(80, 82)
+                DealSummaryStatus.LITIGE -> TeamPointsSnapshot(81, 81)
+                DealSummaryStatus.ALL_PASSED -> TeamPointsSnapshot(0, 0)
+            }
             val summary = PublicDealSummary(1, status, if (passed) null else PlayerPosition.PLAYER_2,
-                if (passed) null else CardSuit.SPADES, TeamPointsSnapshot(81, 81), points, null, null, 0,
+                if (passed) null else CardSuit.SPADES, comparison, points, null, null, 0,
                 if (status == DealSummaryStatus.LITIGE || passed) 81 else 0)
             val viewer = forViewer(initial, player, null)
             compose.runOnIdle { displayedSession.value = withSummary(viewer, summary) }
@@ -298,6 +304,8 @@ class LandscapeGameScreenInstrumentedTest {
                 DealSummaryStatus.ALL_PASSED -> "Tout le monde a passé"
             }
             compose.onNodeWithTag("deal-summary-outcome").assertIsDisplayed().assertTextEquals(expected)
+            if (!passed) compose.onNodeWithTag("deal-comparison-own").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Votre équipe : ${if (own0) comparison.team0 else comparison.team1}")
             compose.onNodeWithTag("deal-awarded-own").performScrollTo().assertIsDisplayed()
                 .assertTextEquals("Votre équipe : +${if (own0) points.team0 else points.team1}")
             compose.onNodeWithTag("deal-awarded-opponent").performScrollTo().assertIsDisplayed()
