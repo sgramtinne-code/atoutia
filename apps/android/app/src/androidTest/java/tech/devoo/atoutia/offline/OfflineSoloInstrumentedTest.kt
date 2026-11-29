@@ -133,7 +133,7 @@ class OfflineSoloInstrumentedTest {
         compose.onNodeWithText("Solo hors ligne").assertIsDisplayed().performClick()
         compose.waitUntil(20_000) { store.value != null }
         compose.onNodeWithTag("player-hand").assertIsDisplayed()
-        compose.onNode(hasText("Prendre à", substring = true)).performScrollTo().performClick()
+        compose.onNode(hasText("Prendre à", substring = true)).assertIsDisplayed().performClick()
         compose.waitUntil(10_000) { store.value?.let { JSONObject(requireNotNull(OfflineProgress.decode(it).engineSave)).getJSONObject("replay").getJSONArray("history").length() == 1 } == true }
         val save = store.value
         compose.onNodeWithContentDescription("Retour à l’accueil").assertIsDisplayed().performClick()

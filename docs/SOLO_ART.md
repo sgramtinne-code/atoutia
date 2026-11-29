@@ -1,6 +1,6 @@
 # ATOUTIA — Portraits solo
 
-Trois personnages fictifs originaux, générés le 29 novembre 2026 avec `fal-ai/nano-banana-pro`, puis inspectés avant inclusion dans l’APK. Les WebP d’origine (1024 × 1024) sont conservés ; Android les affiche dans un masque circulaire local. Aucun service distant n’est appelé pour les afficher. Le lot livré contient trois images ; aucune variante supplémentaire.
+Trois personnages fictifs originaux, générés le 29 novembre 2026 avec `fal-ai/nano-banana-pro`, puis inspectés avant inclusion dans l’APK. Les WebP d’origine (1024 × 1024) sont conservés ; Android les affiche dans un masque circulaire local avec un léger zoom d’affichage pour écarter les marges. Aucun service distant n’est appelé pour les afficher. Le lot livré contient trois images ; aucune variante supplémentaire.
 
 | Fichier | Rôle | SHA-256 |
 | --- | --- | --- |

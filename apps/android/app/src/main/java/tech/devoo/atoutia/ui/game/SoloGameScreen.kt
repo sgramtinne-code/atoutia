@@ -1,5 +1,11 @@
 package tech.devoo.atoutia.ui.game
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,7 +34,7 @@ internal object SoloPalette {
     val background = Color(0xFF071C1A)
     val raised = Color(0xFF102C29)
     val felt = Color(0xFF125B42)
-    val glow = Color(0xFF238263)
+    val glow = Color(0xFF1B6A50)
     val cream = Color(0xFFFFF5E6)
     val muted = Color(0xFFB6C8BA)
     val gold = Color(0xFFE7C16B)
@@ -51,6 +57,19 @@ internal fun SoloGameScreen(
     onNewGame: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val view = LocalView.current
+    val window = LocalContext.current.soloActivity()?.window
+    DisposableEffect(window, view) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val lightStatus = bars?.isAppearanceLightStatusBars
+        val lightNavigation = bars?.isAppearanceLightNavigationBars
+        bars?.isAppearanceLightStatusBars = false
+        bars?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (lightStatus != null) bars?.isAppearanceLightStatusBars = lightStatus
+            if (lightNavigation != null) bars?.isAppearanceLightNavigationBars = lightNavigation
+        }
+    }
     val snapshot = session.document.snapshot
     val match = snapshot.match
     val publicMatch = match.publicMatch
@@ -70,7 +89,7 @@ internal fun SoloGameScreen(
     BoxWithConstraints(modifier.fillMaxSize().background(SoloPalette.background).safeDrawingPadding()
         .padding(horizontal = 8.dp).testTag("solo-scene")) {
         val handSize = if (maxWidth >= 720.dp && maxHeight >= 330.dp) BeloteCardSize.MEDIUM else BeloteCardSize.SMALL
-        val showWordmark = maxWidth >= 800.dp
+        val showWordmark = maxWidth >= 720.dp
         Column(Modifier.fillMaxSize().testTag("game-landscape-layout"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SoloHeader(session, busy, home, canExpand, { expanded = true }, { options = true }, showWordmark)
             if (completed) {
@@ -170,4 +189,10 @@ internal fun CardSuit.soloSuit(): String = when (this) {
 }
 internal fun CardSuit.soloSymbol(): String = when (this) {
     CardSuit.CLUBS -> "♣\uFE0E"; CardSuit.DIAMONDS -> "♦\uFE0E"; CardSuit.HEARTS -> "♥\uFE0E"; CardSuit.SPADES -> "♠\uFE0E"
+}
+
+private tailrec fun Context.soloActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.soloActivity()
+    else -> null
 }

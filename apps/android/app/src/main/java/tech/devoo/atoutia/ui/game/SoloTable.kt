@@ -1,5 +1,6 @@
 package tech.devoo.atoutia.ui.game
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -95,7 +97,7 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                         Text(if (it.matchTeam() == session.player.matchTeam()) "Votre équipe prend" else "Votre équipe défend",
                             Modifier.testTag("solo-contract-chip"), color = SoloPalette.cream, fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                    Text("Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.testTag("table-trick-status"),
+                    Text("Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.background(SoloPalette.raised, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).testTag("table-trick-status"),
                         color = SoloPalette.gold, fontSize = 12.sp, lineHeight = 17.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 40.dp),
@@ -130,16 +132,22 @@ private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current
         PlayerPosition.PLAYER_2 -> R.drawable.solo_eloise
         else -> R.drawable.solo_samir
     }
-    Row(modifier.testTag("table-seat-${player.name}"), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    Row(modifier.padding(horizontal = 4.dp).background(SoloPalette.raised, RoundedCornerShape(24.dp)).testTag("table-seat-${player.name}").semantics {
+        contentDescription = "${player.soloName()}, ${if (player == PlayerPosition.PLAYER_2) "partenaire" else "adversaire"}, J${player.ordinal + 1}" +
+            (if (match.dealer == player) ", donneur" else "") + (if (match.taker == player) ", preneur" else "") +
+            (if (current == player) ", à jouer" else "")
+    }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(portrait), contentDescription = null,
-            Modifier.size(if (compact) 26.dp else 48.dp).clip(CircleShape)
-                .border(if (current == player) 2.dp else 1.dp, if (current == player) SoloPalette.gold else SoloPalette.muted.copy(alpha = 0.35f), CircleShape),
-            contentScale = ContentScale.Crop)
+        Box(Modifier.size(if (compact) 24.dp else 48.dp).clip(CircleShape)
+            .border(if (current == player) 2.dp else 1.dp, if (current == player) SoloPalette.gold else SoloPalette.muted.copy(alpha = 0.35f), CircleShape)) {
+            Image(painterResource(portrait), contentDescription = null,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+                contentScale = ContentScale.Crop)
+        }
         val markers = listOfNotNull(if (match.dealer == player) "D" else null, if (match.taker == player) "P" else null).joinToString(" · ")
         Column {
-            Text(player.soloName() + if (compact && markers.isNotEmpty()) " · $markers" else "", color = SoloPalette.cream,
-                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+            Text(player.soloName() + if (compact) " · ${if (player == PlayerPosition.PLAYER_2) "Alliée" else "Adversaire"}" else "", color = SoloPalette.cream,
+                fontSize = if (compact) 11.sp else 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
             if (!compact) Text((if (player == PlayerPosition.PLAYER_2) "Partenaire" else "Adversaire") + if (markers.isNotEmpty()) " · $markers" else "",
                 color = SoloPalette.muted, fontSize = 11.sp, lineHeight = 14.sp)
         }

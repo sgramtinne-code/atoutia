@@ -637,12 +637,16 @@ class LandscapeGameScreenInstrumentedTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
                 AtoutiaTheme {
-                    Box(Modifier.requiredSize(if (wide.value) 820.dp else 640.dp, if (wide.value) 360.dp else 320.dp).testTag("test-viewport")) {
+                    Box(Modifier.requiredSize(if (wide.value) 820.dp else 640.dp, if (wide.value) 400.dp else 320.dp).testTag("test-viewport")) {
                         GameScreen(GameViewState(session.revision, session.player, session.document), local = true,
                             playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = { homeCalls++ })
                     }
                 }
             }
+        }
+        compose.runOnIdle {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+            assertTrue("Dark solo scene needs light system icons", !bars.isAppearanceLightStatusBars && !bars.isAppearanceLightNavigationBars)
         }
         for (roomy in listOf(true, false)) {
             compose.runOnIdle { wide.value = roomy }
