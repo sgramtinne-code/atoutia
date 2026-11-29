@@ -1,6 +1,19 @@
 # ATOUTIA
 
-Application Android native de belote française à quatre joueurs, avec moteur TypeScript indépendant et backend multijoueur autoritaire.
+## Cap prioritaire — V1 solo hors ligne (29 novembre 2026)
+
+La première version Google Play se concentre sur **le solo complet et la qualité visuelle**, sans compte ni backend. Le développement multijoueur et backend est suspendu ; le code est conservé pour une mise à jour ultérieure selon la demande et les moyens disponibles. Cette décision remplace les anciennes priorités multijoueurs ci-dessous. OVH, publication et entraînement GPU restent en pause.
+
+L’accueil propose **Jouer en solo**, Statistiques solo, Paramètres et Tutoriel. L’entrée en ligne est masquée dans le parcours de production. Une ancienne destination ONLINE mémorisée ou restaurée revient au menu sans composer les services réseau, sans déconnexion et sans effacement de sauvegarde, statistiques ou référence de salon. Une destination SOLO existante garde sa reprise habituelle.
+
+Le build debug est solo par défaut ; le code online reste accessible uniquement avec `-PATOUTIA_ONLINE_ENABLED=true` (ou la variable d’environnement homonyme). La release force toujours cette option à false, même si elle est fournie à true. Les anciennes procédures réseau sont des outils de développement opt-in, pas des prérequis de la V1.
+
+Lot `feat/solo-first-release` depuis `364c10d` (PR nº 59 intégrée). Les deux tests de navigation ajoutés vérifient la destination ONLINE mémorisée/restaurée et l’absence d’appels réseau ; un test visuel vérifie le menu solo en clair/sombre à texte 1,3 et à texte 2. La configuration release est contrôlée malgré un opt-in debug true. Les anciennes assertions et la validation des fonctionnalités conservées restent actives. Les résultats exacts et le SHA final sont consignés dans la PR de ce lot ; ne pas confondre captures synthétiques, installation PC et publication Play Store.
+
+Prochaine priorité après ce lot : table solo plus soignée, cartes, hiérarchie des actions et transitions lisibles ; puis confort des PNJ, tests appareils et préparation de diffusion. La force des PNJ n’est pas encore une difficulté mesurée. Aucun nouveau chantier backend n’est requis.
+
+
+Application Android native de belote française : V1 solo hors ligne avec trois PNJ et moteur TypeScript partagé. Le socle multijoueur est conservé pour plus tard.
 
 ## État au 29 novembre 2026
 
@@ -8,15 +21,15 @@ Application Android native de belote française à quatre joueurs, avec moteur T
 
 **Priorité révisée par le développeur le 30 octobre : reporter le déploiement OVH.** Poursuivre le multijoueur Android, la lisibilité et l’ergonomie pour les personnes âgées. L’entraînement des PNJ sur la RTX 5070 est en pause. Les millions de parties restent un sujet d’apprentissage, sans campagne massive dans la CI. Cette décision remplace l’ancien ordre qui plaçait l’IA après la bêta/diffusion. Ne pas demander de diagnostic VPS, créer de DNS ou reprendre OVH dans ce lot.
 
-## Bilan de la dernière donne — lot en validation
+## Bilan de la dernière donne — PR nº 59 intégrée
 
 Branche `feat/deal-summary`, depuis le main `1ab775e` ([PR nº 58 intégrée](https://github.com/sgramtinne-code/atoutia/pull/58)). Le moteur capture un bilan public à la résolution, avant le passage automatique à la donne suivante : contrat réussi/chuté, litige ou huit passes ; points réalisés Belote comprise ; points effectivement ajoutés ; capot, Belote et reports de litige. Android affiche ces valeurs sans recalculer les règles. Le bilan se consulte à la demande dans une fenêtre avec contenu défilant et fermeture fixe ; aucune commande de jeu ni nouvelle étape d’acknowledge n’est ajoutée.
 
 Compatibilité : l’HTTP propose l’extension uniquement avec `X-Atoutia-Deal-Summary: 1`, après les contrôles d’authentification et de participation existants. Sans cet en-tête, les anciens clients reçoivent le même format public. Le nouveau décodeur Android accepte aussi un ancien backend sans bilan. Aucun seed, main adverse, historique privé ou secret dans le bilan. L’état conserve seulement le dernier bilan ; les anciens salons persistés sans ce champ attendent une nouvelle résolution. Les replays reconstruisent les bilans, y compris avec les règles legacy ; format de replay, enveloppes AtomicFile, politiques PNJ, actions et scores restent conservés.
 
-Validation locale assistant : 612 tests moteur, 643 backend et 27 offline ; typechecks/builds TypeScript et bundle partagé contrôlés. Les empreintes de continuation des anciennes politiques restent vérifiées. Quatre tests JVM et trois tests instrumentés sont ajoutés ; les trois CI Android/moteur-backend et les nouvelles captures restent à vérifier avant fusion. Le bundle est régénéré avec ses fixtures du vrai moteur. Aucun résultat ou installation PC de ce lot revendiqué, et aucune donnée d’essai privée publiée.
+Validation du code `1902b7c` : 612 tests moteur, 643 backend, 27 offline, 270 JVM et 72 instrumentés (23 paysage). Trois CI success : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46261924436), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46261924416), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46261924412). Les 22 captures synthétiques sont collectées ; bilans contrat réussi, litige et huit passes inspectés. Bundle et continuations des anciennes politiques contrôlés. PR nº 59 fusionnée en `364c10d` ; les contrôles après fusion se lisent dans sa conversation. Aucune installation PC de ce lot revendiquée.
 
-Suite : finir la validation et l’inspection visuelle, documenter les preuves réelles dans la PR et les documents de reprise, fusionner avec SHA attendu puis vérifier main et ses contrôles. Le contrôle manuel utile sera une seule fin de donne et la consultation du bilan, en solo ou à quatre ; aucun match complet nécessaire. OVH, publication et entraînement GPU restent en pause.
+Suite : contrôle court en solo d’une fin de donne et de son bilan, sans match complet. Le développement online est désormais en pause ; conserver sa compatibilité sans poursuivre de nouvelles fonctionnalités réseau.
 
 ## Comprendre le contrat pendant la donne — PR nº 58
 
@@ -124,7 +137,7 @@ pnpm --filter @atoutia/backend start
 cd "$HOME/projects/atoutia" &&
 curl -fsS http://127.0.0.1:3000/health &&
 ATOUTIA_DATABASE_PATH="$PWD/logs/android-reconnect-test/atoutia.sqlite" \
-node apps/backend/scripts/dev-android-room.mjs
+ATOUTIA_ONLINE_ENABLED=true node apps/backend/scripts/dev-android-room.mjs
 ```
 
 Répondre **N**, puis **O**. Attendre `ATTENTE DU NOUVEAU SALON` avant de passer au terminal 3.

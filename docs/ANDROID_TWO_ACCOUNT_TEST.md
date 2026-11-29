@@ -1,5 +1,7 @@
 # Essai local entre deux comptes Android
 
+> Procédure de développement conservée, hors périmètre V1 solo. L’option online debug doit être explicitement activée ; aucune release publique ne l’active.
+
 Lanceur intégré par la PR nº 53. Deux clients humains aux places Joueur 1/2 (PLAYER_0/1), puis deux PNJ aux places Joueur 3/4. Chaque humain a un PNJ pour partenaire. Le scénario habituel un Android + trois PNJ reste disponible sans changer ses réponses.
 
 Ce lot prépare un essai local : pas de serveur public, DNS, OVH, classement ou entraînement IA. Deux Android réels/émulés distincts doivent utiliser le même backend de développement via leur propre reverse ADB. Aucune connexion Google ni sélection de compte automatisée.
@@ -62,7 +64,7 @@ cd "$HOME/projects/atoutia" &&
 curl -fsS http://127.0.0.1:3000/health &&
 ATOUTIA_DATABASE_PATH="$PWD/logs/android-duo-test/atoutia.sqlite" \
 ATOUTIA_ADB="/mnt/c/Users/COMPTE_WINDOWS/AppData/Local/Android/Sdk/platform-tools/adb.exe" \
-node apps/backend/scripts/dev-android-duo.mjs \
+ATOUTIA_ONLINE_ENABLED=true node apps/backend/scripts/dev-android-duo.mjs \
   --host emulator-5554 --guest emulator-5556
 ```
 

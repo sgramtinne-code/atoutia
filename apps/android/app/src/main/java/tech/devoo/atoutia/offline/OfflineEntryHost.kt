@@ -2,6 +2,7 @@ package tech.devoo.atoutia.offline
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tech.devoo.atoutia.BuildConfig
 import java.io.File
 import java.security.SecureRandom
 
@@ -22,6 +24,7 @@ internal fun OfflineEntryHost(context: Context, onlineContent: @Composable (Onli
     val saveStore = remember(app) { AndroidOfflineSaveStore(app) }
     val settingsStore = remember(app) { AndroidOfflineSaveStore(File(app.filesDir, "offline/preferences.json")) }
     GameModeHost(
+        onlineEnabled = BuildConfig.ATOUTIA_ONLINE_ENABLED,
         initialMode = preferences.getString("mode", "MENU") ?: "MENU",
         onModeChanged = { preferences.edit().putString("mode", it).apply() },
         controllerFactory = {
@@ -44,11 +47,21 @@ internal fun GameModeHost(
     statisticsLoader: () -> OfflineStatistics = { OfflineStatistics() },
     preferencesLoader: () -> SoloPreferences = { SoloPreferences() },
     preferencesWriter: (SoloPreferences) -> Unit = {},
+    onlineEnabled: Boolean = true,
     onlineContent: @Composable (OnlineModeActions) -> Unit,
 ) {
     var mode by rememberSaveable { mutableStateOf(initialMode.takeIf { it in setOf("SOLO", "ONLINE", "STATS", "PROFILE", "SETTINGS", "LEARN") } ?: "MENU") }
-    fun select(value: String) { mode = value; onModeChanged(value) }
-    when (mode) {
+    fun select(value: String) {
+        val destination = if (!onlineEnabled && value == "ONLINE") "MENU" else value
+        mode = destination
+        onModeChanged(destination)
+    }
+    // Gate synchronously: a stored/restored online mode must never compose network services.
+    val visibleMode = if (!onlineEnabled && mode == "ONLINE") "MENU" else mode
+    LaunchedEffect(mode, onlineEnabled) {
+        if (!onlineEnabled && mode == "ONLINE") select("MENU")
+    }
+    when (visibleMode) {
         "SOLO" -> SoloPreferencesGate(load = preferencesLoader, onHome = { select("MENU") }) { preferences ->
             OfflineSoloScreen(controllerFactory = controllerFactory, preferences = preferences, onHome = { select("MENU") })
         }
@@ -74,6 +87,6 @@ internal fun GameModeHost(
                 }
             }
         }
-        else -> AtoutiaHomeScreen(onSelect = ::select)
+        else -> AtoutiaHomeScreen(onlineEnabled = onlineEnabled, onSelect = ::select)
     }
 }

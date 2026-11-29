@@ -23,18 +23,19 @@ def string_field(name):
 assert string_field("ATOUTIA_API_BASE_URL") == sys.argv[1]
 assert string_field("ATOUTIA_GOOGLE_CLIENT_ID") == sys.argv[2]
 assert re.search(r'\bATOUTIA_TEST_AUTOPLAY_PLAYER_0\s*=\s*false\s*;', source)
-print("Release BuildConfig: expected endpoint/client ID, autoplay disabled.")
+assert re.search(r'\bATOUTIA_ONLINE_ENABLED\s*=\s*false\s*;', source)
+print("Release BuildConfig: expected endpoint/client ID, autoplay and online disabled.")
 PY
 }
 
 # Explicitly unconfigured online mode keeps the existing solo release available.
 "${gradle[@]}" :app:generateReleaseBuildConfig \
   -PATOUTIA_RELEASE_API_BASE_URL= -PATOUTIA_GOOGLE_CLIENT_ID= \
-  -PATOUTIA_TEST_AUTOPLAY_PLAYER_0=true
+  -PATOUTIA_TEST_AUTOPLAY_PLAYER_0=true -PATOUTIA_ONLINE_ENABLED=true
 check_config "" ""
 
 # Environment fallback; the optional trailing slash is normalized.
-ATOUTIA_RELEASE_API_BASE_URL=https://environment.atoutia.test/ \
+ATOUTIA_ONLINE_ENABLED=true ATOUTIA_RELEASE_API_BASE_URL=https://environment.atoutia.test/ \
   "${gradle[@]}" :app:generateReleaseBuildConfig -PATOUTIA_GOOGLE_CLIENT_ID=
 check_config https://environment.atoutia.test ""
 
@@ -60,7 +61,7 @@ ATOUTIA_RELEASE_API_BASE_URL=https://environment.atoutia.test \
   "${gradle[@]}" :app:assembleRelease \
     -PATOUTIA_RELEASE_API_BASE_URL=https://beta.atoutia.test/ \
     -PATOUTIA_GOOGLE_CLIENT_ID=release-check.apps.googleusercontent.com \
-    -PATOUTIA_TEST_AUTOPLAY_PLAYER_0=true
+    -PATOUTIA_TEST_AUTOPLAY_PLAYER_0=true -PATOUTIA_ONLINE_ENABLED=true
 check_config https://beta.atoutia.test release-check.apps.googleusercontent.com
 
 python3 - <<'PY'

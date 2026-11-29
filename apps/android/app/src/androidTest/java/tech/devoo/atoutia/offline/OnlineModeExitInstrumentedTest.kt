@@ -201,4 +201,56 @@ class OnlineModeExitInstrumentedTest {
         compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
         compose.runOnIdle { assertEquals(calls, services.authReplies.size) }
     }
+    @Test fun soloReleaseRedirectsRememberedOnlineWithoutOpeningAnyServiceOrSave() {
+        landscape()
+        val services = Services()
+        val modes = mutableListOf<String>()
+        compose.setContent {
+            SmallScreen {
+                GameModeHost(initialMode = "ONLINE", onlineEnabled = false,
+                    onModeChanged = { modes.add(it) },
+                    controllerFactory = { error("Menu must not open the solo save") },
+                    statisticsLoader = { error("Menu must not read statistics") },
+                    preferencesLoader = { error("Menu must not read settings") },
+                    onlineContent = { Online(services, it) })
+            }
+        }
+        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
+        compose.onNodeWithText("Jouer en solo").assertIsDisplayed()
+        compose.onNodeWithTag("home-online").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf("MENU"), modes)
+            assertTrue(services.authReplies.isEmpty())
+            assertTrue(services.healthReplies.isEmpty())
+            assertEquals(0, services.roomRestores)
+            assertEquals(0, services.clears)
+            assertEquals(0, services.signOuts)
+        }
+    }
+
+    @Test fun soloReleaseAlsoRejectsAnOnlineModeFromSavedInstanceState() {
+        landscape()
+        val services = Services()
+        val onlineEnabled = mutableStateOf(true)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            SmallScreen { GameModeHost(initialMode = "ONLINE", onlineEnabled = onlineEnabled.value,
+                controllerFactory = { error("No solo opened") },
+                onlineContent = { Online(services, it) }) }
+        }
+        compose.onNodeWithTag("online-mode-menu").assertIsDisplayed()
+        val calls = compose.runOnIdle { services.authReplies.size }
+        compose.runOnIdle { onlineEnabled.value = false }
+        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
+        compose.onNodeWithTag("home-online").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(calls, services.authReplies.size)
+            assertTrue(services.healthReplies.isEmpty())
+            assertEquals(0, services.clears)
+            assertEquals(0, services.signOuts)
+        }
+    }
+
 }
