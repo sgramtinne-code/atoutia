@@ -70,6 +70,7 @@ class DealSummarySnapshotTest {
             val bytes = JSONObject().put("formatVersion", 1).put("engineVersion", "0.1.0")
                 .put("sessionId", "ms1_testroom").put("revision", 4).put("phase", "IN_PROGRESS")
                 .put("player", "PLAYER_0").put("seats", seats).put("game", json.getJSONObject("snapshot")).toString().toByteArray()
+            exchange.responseHeaders.set("Content-Type", "application/json; charset=utf-8")
             exchange.sendResponseHeaders(200, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
