@@ -1,10 +1,18 @@
-# Reprise ATOUTIA — checkpoint du 15 novembre 2026
+# Reprise ATOUTIA — checkpoint du 29 novembre 2026
 
 Ce document constitue la reprise publique du projet. Les captures, journaux, comptes, invitations, parties et chemins nominatifs du PC restent hors du dépôt. Un complément privé peut être fourni dans le nouveau chat. Vérifier les faits actuels sur GitHub avant de poursuivre : un checkpoint daté n’est pas une mesure en direct.
 
+## Comprendre le contrat pendant la donne — lot en validation
+
+Branche `feat/android-contract-clarity`, depuis le main `cdf786197113c6c88269ca0ffb32e3f2ba953a1c` : PR nº 57 intégrée, ses trois CI de push vérifiées **success** le 29 novembre 2026 ([moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006906), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/43695007006), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006972)). Aucune PR ouverte à cette reprise.
+
+Pendant le jeu, un encart défilant indique **Votre équipe prend / Votre équipe défend**, identifie le preneur (vous, partenaire ou adversaire, avec J1–J4) et explique la comparaison des points de la donne, Belote comprise, ainsi que l’égalité/litige. Le score du HUD reste celui de la partie. Aucun seuil de contrat, point courant ou résultat n’est calculé en Kotlin. Les DTO publics existants suffisent ; un vrai bilan de donne nécessiterait des données autoritaires supplémentaires et reste futur.
+
+L’encart partage le rendu solo/online, sans déplacement de la main ni modification des cartes/actions. Il disparaît aux enchères, sans preneur connu, après une donne terminée ou une fin normale/par forfait. Les incidents et la reprise restent prioritaires dans les commandes défilantes. Deux nouveaux contrôles instrumentés couvrent les seize couples place/preneur, les transitions, la main fixe et la lisibilité à 240 dp/texte 1,3 ; trois captures synthétiques sont ajoutées. Les CI du lot et leur inspection restent à obtenir avant fusion. Aucune installation PC revendiquée ; un contrôle solo court suffit après `install -r`, sans nouveau match complet.
+
 ## Scores et équipes pendant le jeu — PR nº 57
 
-**Code Android validé : `43177900488299373441bca83d558ded7687150b`**, [PR nº 57](https://github.com/sgramtinne-code/atoutia/pull/57), branche `feat/android-live-score-clarity`, depuis `2bc76f2` (PR nº 56 intégrée). Vérifier dans la PR le statut de fusion, le SHA de main et les CI après fusion ; ne pas forcer un ancien commit applicatif pour reprendre.
+**PR nº 57 intégrée en `cdf7861`**, code Android validé `43177900488299373441bca83d558ded7687150b`. Les trois CI après fusion sont réussies et ont été revérifiées le 29 novembre 2026 (liens ci-dessus). Reprendre depuis le main courant, sans forcer un ancien commit applicatif.
 
 Le HUD présente **Votre équipe / Adversaires** depuis la place locale, les totaux autoritaires et **Objectif** séparément. En paysage, les deux scores sont l’un sous l’autre, à côté de l’objectif et de l’atout. La table indique **Vous / Partenaire / Adversaire** avec J1–J4 et les marqueurs de donneur, preneur et tour. Les détails donne/donneur/preneur/révision sont conservés dans les commandes défilantes, après les actions ; la main garde son emplacement fixe. Solo et multijoueur partagent ce rendu. Aucun calcul de points ou de victoire ajouté à Android.
 
@@ -110,9 +118,9 @@ Base habituelle protégée : `$HOME/projects/atoutia/apps/backend/data/atoutia.s
 
 ## 8. Première action du prochain chat et limites ouvertes
 
-Vérifier le main courant, le statut de la PR nº 57 et ses contrôles après fusion. Puis faire un point bref : livré, contrôle PC éventuellement manquant, prochain lot. Si l’APK récent n’est pas encore installé, fournir une procédure build/install conservant les données sans imposer une nouvelle partie complète.
+Vérifier le main courant et le statut du lot contrat décrit en tête ; la PR nº 57 est intégrée et ses contrôles après fusion sont réussis. Puis faire un point bref : livré, contrôle PC éventuellement manquant, prochain lot. Si l’APK récent n’est pas encore installé, fournir une procédure build/install conservant les données sans imposer une nouvelle partie complète.
 
-Le lot scores/équipes est décrit en tête et dans la PR nº 57 ; ne pas le recommencer comme une fonctionnalité absente. Le résultat final de la PR nº 55 reste intégré. Après ce lot, examiner la compréhension du contrat (équipe preneuse/défense) et le bilan de donne, à partir des DTO disponibles et sans réécrire les règles en Kotlin. Choisir une amélioration bornée selon le code et les retours réellement disponibles.
+Le lot scores/équipes est décrit en tête et dans la PR nº 57 ; ne pas le recommencer comme une fonctionnalité absente. Le résultat final de la PR nº 55 reste intégré. Le lot contrat est décrit en tête. Le bilan de donne reste futur : les DTO actuels ne transmettent ni le résultat détaillé de la donne ni ses points attribués. Ne pas les inférer depuis les seuls totaux de partie. Choisir la suite selon le code et les retours réellement disponibles.
 
 Le renouvellement des jetons PNJ de la PR nº 54 ne constitue pas une preuve de réparation de toutes les coupures Android. Si une coupure réapparaît, distinguer ADB/reverse/WSL, HTTP et renouvellement de session, WebSocket et cycle de vie ; obtenir des éléments ciblés et privés avant d’attribuer une cause. Les états de PNJ après une fin normale ne prouvent pas une panne pendant le match. Éviter les diagnostics sans fin et les répétitions de match sans changement concerné.
 

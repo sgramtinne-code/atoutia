@@ -340,6 +340,9 @@ internal fun GameScreen(
 
     val controlsContent:
         @Composable (Boolean) -> Unit = { includeHand ->
+            if (!isMatchCompleted && publicMatch.phase == DealPhase.PLAYING && publicMatch.taker != null) {
+                ContractSummary(localPlayer = session.player, taker = publicMatch.taker)
+            }
             if (canExpandHand) {
                 OutlinedButton(
                     onClick = { expandedHand = true },

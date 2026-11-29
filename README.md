@@ -2,15 +2,23 @@
 
 Application Android native de belote française à quatre joueurs, avec moteur TypeScript indépendant et backend multijoueur autoritaire.
 
-## État au 15 novembre 2026
+## État au 29 novembre 2026
 
 **Cap PNJ.** Entraîner sur RTX 5070 un ensemble de joueurs de belote avec des styles cohérents et des niveaux mesurés. Faire varier les tables et donner à chaque personnage de courtes répliques contextuelles, désactivables. Faire grandir les campagnes locales selon les progrès et les limites mesurées. Android exécute les politiques retenues en solo hors ligne. [Feuille de route IA](docs/AI_LAB_ROADMAP.md).
 
 **Priorité révisée par le développeur le 30 octobre : reporter le déploiement OVH.** Poursuivre le multijoueur Android, la lisibilité et l’ergonomie pour les personnes âgées. L’entraînement des PNJ sur la RTX 5070 est en pause. Les millions de parties restent un sujet d’apprentissage, sans campagne massive dans la CI. Cette décision remplace l’ancien ordre qui plaçait l’IA après la bêta/diffusion. Ne pas demander de diagnostic VPS, créer de DNS ou reprendre OVH dans ce lot.
 
+## Comprendre le contrat pendant la donne — lot en validation
+
+Branche `feat/android-contract-clarity`, depuis le main `cdf786197113c6c88269ca0ffb32e3f2ba953a1c` : PR nº 57 intégrée, ses trois CI de push vérifiées **success** le 29 novembre 2026 ([moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006906), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/43695007006), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006972)). Aucune PR ouverte à cette reprise.
+
+Pendant le jeu, un encart défilant indique **Votre équipe prend / Votre équipe défend**, identifie le preneur (vous, partenaire ou adversaire, avec J1–J4) et explique la comparaison des points de la donne, Belote comprise, ainsi que l’égalité/litige. Le score du HUD reste celui de la partie. Aucun seuil de contrat, point courant ou résultat n’est calculé en Kotlin. Les DTO publics existants suffisent ; un vrai bilan de donne nécessiterait des données autoritaires supplémentaires et reste futur.
+
+L’encart partage le rendu solo/online, sans déplacement de la main ni modification des cartes/actions. Il disparaît aux enchères, sans preneur connu, après une donne terminée ou une fin normale/par forfait. Les incidents et la reprise restent prioritaires dans les commandes défilantes. Deux nouveaux contrôles instrumentés couvrent les seize couples place/preneur, les transitions, la main fixe et la lisibilité à 240 dp/texte 1,3 ; trois captures synthétiques sont ajoutées. Les CI du lot et leur inspection restent à obtenir avant fusion. Aucune installation PC revendiquée ; un contrôle solo court suffit après `install -r`, sans nouveau match complet.
+
 ## Scores et équipes pendant le jeu — PR nº 57
 
-**Code Android validé : `43177900488299373441bca83d558ded7687150b`**, [PR nº 57](https://github.com/sgramtinne-code/atoutia/pull/57), branche `feat/android-live-score-clarity`, depuis `2bc76f2` (PR nº 56 intégrée). Vérifier dans la PR le statut de fusion, le SHA de main et les CI après fusion ; ne pas forcer un ancien commit applicatif pour reprendre.
+**PR nº 57 intégrée en `cdf7861`**, code Android validé `43177900488299373441bca83d558ded7687150b`. Les trois CI après fusion sont réussies et ont été revérifiées le 29 novembre 2026 (liens ci-dessus). Reprendre depuis le main courant, sans forcer un ancien commit applicatif.
 
 Le HUD présente **Votre équipe / Adversaires** depuis la place locale, les totaux autoritaires et **Objectif** séparément. En paysage, les deux scores sont l’un sous l’autre, à côté de l’objectif et de l’atout. La table indique **Vous / Partenaire / Adversaire** avec J1–J4 et les marqueurs de donneur, preneur et tour. Les détails donne/donneur/preneur/révision sont conservés dans les commandes défilantes, après les actions ; la main garde son emplacement fixe. Solo et multijoueur partagent ce rendu. Aucun calcul de points ou de victoire ajouté à Android.
 
