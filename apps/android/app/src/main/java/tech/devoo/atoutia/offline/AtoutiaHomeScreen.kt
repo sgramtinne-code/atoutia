@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 
 /** Presentation only. Entering the menu never creates a runtime or reads a saved match. */
 @Composable
-internal fun AtoutiaHomeScreen(modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+internal fun AtoutiaHomeScreen(modifier: Modifier = Modifier, onlineEnabled: Boolean = true, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxSize().testTag("game-mode-menu"), color = colors.background) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -39,14 +39,14 @@ internal fun AtoutiaHomeScreen(modifier: Modifier = Modifier, onSelect: (String)
                 Column(contentModifier, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(0.36f)) { BrandPanel(compact) }
-                        Box(Modifier.weight(0.64f)) { HomePrimaryChoices(compact, onSelect) }
+                        Box(Modifier.weight(0.64f)) { HomePrimaryChoices(compact, onlineEnabled, onSelect) }
                     }
                     HomeUtilityChoices(onSelect)
                 }
             } else {
                 Column(contentModifier, verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     BrandPanel(compact)
-                    HomePrimaryChoices(compact, onSelect)
+                    HomePrimaryChoices(compact, onlineEnabled, onSelect)
                     HomeUtilityChoices(onSelect)
                 }
             }
@@ -95,16 +95,16 @@ private fun BrandWordmark(compact: Boolean) {
 }
 
 @Composable
-private fun HomePrimaryChoices(compact: Boolean, onSelect: (String) -> Unit) {
+private fun HomePrimaryChoices(compact: Boolean, onlineEnabled: Boolean, onSelect: (String) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = { onSelect("SOLO") }, modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 64.dp else 96.dp)
+        Button(onClick = { onSelect("SOLO") }, modifier = Modifier.fillMaxWidth().heightIn(min = if (compact && onlineEnabled) 64.dp else 96.dp)
             .testTag("home-solo"), shape = RoundedCornerShape(20.dp), contentPadding = PaddingValues(16.dp, 12.dp)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Solo hors ligne", fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+                Text(if (onlineEnabled) "Solo hors ligne" else "Jouer en solo", fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
                 if (!compact) Text("Vos PNJ, votre rythme. Reprenez votre partie.", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        OutlinedButton(onClick = { onSelect("ONLINE") }, modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 64.dp else 96.dp)
+        if (onlineEnabled) OutlinedButton(onClick = { onSelect("ONLINE") }, modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 64.dp else 96.dp)
             .testTag("home-online"), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
             contentPadding = PaddingValues(16.dp, 12.dp)) {

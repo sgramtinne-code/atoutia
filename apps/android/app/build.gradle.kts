@@ -47,6 +47,12 @@ val atoutiaTestAutoplayPlayer0 =
             "ATOUTIA_TEST_AUTOPLAY_PLAYER_0 must be true or false.",
         )
 
+// Online remains available only for an explicitly enabled development build.
+val atoutiaOnlineEnabled = providers.gradleProperty("ATOUTIA_ONLINE_ENABLED")
+    .orElse(providers.environmentVariable("ATOUTIA_ONLINE_ENABLED"))
+    .orElse("false").get().toBooleanStrictOrNull()
+    ?: error("ATOUTIA_ONLINE_ENABLED must be true or false.")
+
 fun releaseApiBaseUrl(value: String): String {
     if (value.isEmpty()) return ""
     val uri = runCatching { URI(value) }.getOrNull()
@@ -96,6 +102,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("boolean", "ATOUTIA_ONLINE_ENABLED", atoutiaOnlineEnabled.toString())
             buildConfigField(
                 "String",
                 "ATOUTIA_API_BASE_URL",
@@ -118,6 +125,7 @@ android {
         }
 
         release {
+            buildConfigField("boolean", "ATOUTIA_ONLINE_ENABLED", "false")
             isMinifyEnabled =
                 false
 

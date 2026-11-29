@@ -1,5 +1,9 @@
 # Android — premier solo hors ligne
 
+## Cap V1 du 29 novembre 2026
+
+Le solo hors ligne et le visuel deviennent la priorité de la première diffusion. L’accueil standard ne propose plus le multijoueur ; une ancienne destination ONLINE revient au menu sans lancer les services réseau. Le code online est conservé en debug opt-in (`ATOUTIA_ONLINE_ENABLED=true`), toujours désactivé en release. Les sauvegardes, règles, PNJ et statistiques restent conservés. Voir la [procédure solo du README](../README.md#essai-v1-solo-sans-serveur) et la [PR nº 60](https://github.com/sgramtinne-code/atoutia/pull/60) pour les preuves du nouveau lot. Les anciens jalons ci-dessous documentent leur comportement à l’époque.
+
 28 octobre 2026. Branche `feat/android-offline-solo`, depuis main `4d20422` (PR nº 19 livrée). Le développeur a confirmé les builds moteur/backend et le démarrage local de ce main. Cette évolution ajoute un vrai parcours Android ; les scripts PNJ multijoueur restent des outils séparés.
 
 ## Parcours du premier solo

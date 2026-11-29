@@ -108,4 +108,31 @@ class AtoutiaVisualIdentityInstrumentedTest {
         compose.onNodeWithTag("unavailable-card").assertContentDescriptionEquals("Dame de pique").assertIsNotEnabled().performTouchInput { click() }
         compose.runOnIdle { assertEquals(1, plays) }
     }
+    @Test fun soloHomeKeepsItsPrimaryActionVisibleAndUtilitiesReachableInBothThemesAndLargeText() {
+        val selected = mutableListOf<String>()
+        val dark = mutableStateOf(true)
+        val scale = mutableStateOf(1.3f)
+        compose.setContent { Viewport(dark.value, scale.value) {
+            AtoutiaHomeScreen(onlineEnabled = false) { selected.add(it) }
+        } }
+        val captures = listOf("home-solo-dark.png", "home-solo-light.png", "home-solo-large-text.png")
+        for ((index, name) in captures.withIndex()) {
+            compose.runOnIdle { dark.value = index == 0; scale.value = if (index == 2) 2f else 1.3f }
+            compose.onNodeWithTag("home-solo").performScrollTo()
+            compose.onNodeWithText("Jouer en solo").assertIsDisplayed()
+            compose.onNodeWithTag("home-online").assertDoesNotExist()
+            val viewport = compose.onNodeWithTag("visual-viewport").getUnclippedBoundsInRoot()
+            val primary = compose.onNodeWithTag("home-solo").getUnclippedBoundsInRoot()
+            assertTrue("Primary solo action must fit: $primary", primary.top >= viewport.top && primary.bottom <= viewport.bottom)
+            capture(name)
+            for (tag in listOf("home-solo", "home-STATS", "home-SETTINGS", "home-LEARN")) {
+                val node = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertHasClickAction()
+                val bounds = node.getUnclippedBoundsInRoot()
+                assertTrue("Touch target below 48 dp: $tag", bounds.right - bounds.left >= 48.dp && bounds.bottom - bounds.top >= 48.dp)
+                node.performClick()
+            }
+        }
+        compose.runOnIdle { assertEquals(List(3) { listOf("SOLO", "STATS", "SETTINGS", "LEARN") }.flatten(), selected) }
+    }
+
 }
