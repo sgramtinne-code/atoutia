@@ -2,6 +2,8 @@ package tech.devoo.atoutia.ui.game
 
 import android.graphics.Bitmap
 import java.io.File
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import android.content.pm.ActivityInfo
@@ -49,6 +51,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tech.devoo.atoutia.network.game.*
 import tech.devoo.atoutia.network.room.PlayerPosition
+import tech.devoo.atoutia.ui.theme.AtoutiaDarkColors
+import tech.devoo.atoutia.ui.theme.AtoutiaLightColors
 import tech.devoo.atoutia.ui.theme.AtoutiaTheme
 
 // Pure UI fixtures: no backend, account, persisted membership or authentication storage.
@@ -474,6 +478,54 @@ class LandscapeGameScreenInstrumentedTest {
             assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
             assertHandVisible(initial)
             if (viewer == PlayerPosition.PLAYER_0) captureResult("table-bidding.png")
+        }
+        compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+    }
+
+
+    @Test fun soloTrumpContrastStaysReadableForEverySuitAndBothThemes() {
+        val initial = withTrick(fixture(), listOf(
+            PlayedCardSnapshot(PlayerPosition.PLAYER_1, PlayerCard(CardSuit.SPADES, CardRank.SEVEN)),
+            PlayedCardSnapshot(PlayerPosition.PLAYER_2, PlayerCard(CardSuit.SPADES, CardRank.EIGHT)),
+            PlayedCardSnapshot(PlayerPosition.PLAYER_3, PlayerCard(CardSuit.SPADES, CardRank.NINE)),
+        ))
+        displayedSession.value = initial
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme(darkTheme = dark.value) {
+                    Box(Modifier.requiredSize(640.dp, 320.dp).testTag("test-viewport")) {
+                        val session = requireNotNull(displayedSession.value)
+                        GameScreen(session = GameViewState(session.revision, session.player, session.document), local = true,
+                            onReturnToHome = {}, onPlayCard = { selected.add(it) }, onBiddingAction = { bids.add(it) })
+                    }
+                }
+            }
+        }
+        val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            val palette = if (night) AtoutiaDarkColors else AtoutiaLightColors
+            for (suit in CardSuit.entries.toList() + listOf<CardSuit?>(null)) {
+                val snapshot = initial.document.snapshot
+                compose.runOnIdle {
+                    displayedSession.value = initial.copy(document = initial.document.copy(snapshot = snapshot.copy(
+                        match = snapshot.match.copy(publicMatch = snapshot.match.publicMatch.copy(trumpSuit = suit)),
+                    )))
+                }
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithTag("hud-trump").assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val foreground = layouts.single().layoutInput.style.color.luminance()
+                val background = palette.surfaceVariant.copy(alpha = 0.42f).compositeOver(palette.background).luminance()
+                val ratio = (maxOf(foreground, background) + 0.05f) / (minOf(foreground, background) + 0.05f)
+                assertTrue("Trump contrast must reach 4.5:1: $suit / $night / $ratio", ratio >= 4.5f)
+                assertCompleteText("hud-trump")
+                assertPlayedCardsUnobstructed(requireNotNull(snapshot.match.publicMatch.currentTrick).plays)
+                assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+                if (suit == CardSuit.CLUBS) captureResult(if (night) "table-solo-dark.png" else "table-solo-light.png")
+            }
         }
         compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
     }

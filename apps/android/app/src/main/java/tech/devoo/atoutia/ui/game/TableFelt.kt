@@ -35,7 +35,7 @@ internal fun TableFelt(modifier: Modifier = Modifier) {
         val spacing = 6.dp.toPx()
         var y = 0f
         while (y < size.height) {
-            drawLine(Color.White.copy(alpha = 0.022f), Offset(0f, y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
+            drawLine(Color.White.copy(alpha = 0.012f), Offset(0f, y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
             y += spacing
         }
         val inset = 7.dp.toPx()
