@@ -5,18 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import tech.devoo.atoutia.ui.theme.AtoutiaClubTheme
+import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,15 +50,19 @@ internal fun SoloPreferencesGate(
         } catch (_: Exception) { failed = true }
     }
     val loaded = value
-    if (loaded != null) content(loaded) else {
+    if (loaded != null) content(loaded) else AtoutiaClubTheme {
+        AtoutiaClubSystemBars()
         BackHandler(onBack = onHome)
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onHome) { Text("Retour à l’accueil") }
                 if (failed) {
                     Text("Les réglages solo n’ont pas pu être chargés.")
                     Button(onClick = { attempt++ }) { Text("Réessayer") }
-                } else CircularProgressIndicator()
+                } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator()
+                    Text("Chargement des réglages…")
+                }
             }
         }
     }
@@ -89,43 +89,5 @@ internal fun SoloSettingsScreen(initial: SoloPreferences, save: (SoloPreferences
             finally { saving = false }
         }
     }
-    Surface(Modifier.fillMaxSize().testTag("solo-settings")) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Paramètres solo", style = MaterialTheme.typography.headlineMedium)
-            OutlinedButton(onClick = onHome, enabled = !saving) { Text("Retour à l’accueil") }
-            Text("Styles des PNJ", style = MaterialTheme.typography.titleLarge)
-            Text("Pour la prochaine nouvelle partie. Une partie reprise garde ses PNJ.")
-            SoloBotTable.entries.forEach { table ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RadioButton(selected = value.botTable == table, onClick = { change(value.copy(botTable = table)) },
-                        enabled = !saving, modifier = Modifier.testTag("solo-bots-${table.name}"))
-                    Column {
-                        Text(table.label, style = MaterialTheme.typography.titleMedium)
-                        Text(table.description)
-                    }
-                }
-            }
-            Text("Rythme des PNJ", style = MaterialTheme.typography.titleLarge)
-            Text("Le temps entre leurs actions. Leur niveau et leur manière de jouer restent identiques.")
-            SoloPace.entries.forEach { pace ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = value.pace == pace, onClick = { change(value.copy(pace = pace)) },
-                        enabled = !saving, modifier = Modifier.testTag("solo-pace-${pace.name}"))
-                    Text(pace.label)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Confirmer mes cartes", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = value.confirmCards, onCheckedChange = { change(value.copy(confirmCards = it)) },
-                    enabled = !saving, modifier = Modifier.testTag("solo-confirm-cards"))
-            }
-            Text("Demander confirmation avant de jouer une carte en solo. Tu peux annuler et en choisir une autre.")
-            if (saving) Text("Enregistrement…")
-            if (failed) Text("La modification n’a pas été enregistrée. Réessaie en sélectionnant ton choix.", modifier = Modifier.testTag("solo-settings-error"))
-            Text("Réglages conservés sur cet appareil. Le rythme et la confirmation s’appliquent au prochain accès au solo ; les styles s’appliquent à la prochaine nouvelle partie.")
-        }
-    }
+    SoloSettingsContent(value, saving, failed, ::change, onHome)
 }

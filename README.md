@@ -1,5 +1,16 @@
 # ATOUTIA
 
+## Paramètres solo aux couleurs du club — 29 novembre 2026
+
+Les paramètres utilisent le vert nuit, l’ivoire et l’or de l’accueil et de la table. Le retour à l’accueil reste fixe pendant le défilement. Les styles PNJ, le rythme et la confirmation disposent de grandes lignes sélectionnables ; deux panneaux défilants sont proposés en paysage large et une colonne sur écran compact ou à texte augmenté. Un statut fixe annonce l’enregistrement ou son échec. La sélection précédente reste affichée jusqu’à une écriture réussie ; les commandes et le retour sont bloqués pendant cette écriture.
+
+Le rendu est séparé du contrôleur existant. Les valeurs, délais, politiques et formats de préférences sont conservés. Le style Variés nomme Marcel, Éloïse et Samir dans sa description, sans changer leurs décisions. Les explications gardent le périmètre d’application : rythme et confirmation au prochain accès au solo, style à la prochaine nouvelle partie. Le chargement et son erreur suivent aussi l’identité sombre. La politique des icônes système vise la fenêtre active, y compris dans un dialogue de paramètres.
+
+Deux tests instrumentés supplémentaires couvrent le retour fixe et les cibles à 820 × 400/640 × 320 dp, texte 1,3 et 2, puis les lignes complètes pendant une écriture bloquée, un échec et un réessai. Les suites de sauvegarde atomique, reprise, styles PNJ et overlay restent actives ; les assertions de retour sont adaptées à sa position désormais fixe. Attendus : 31 paysage, 7 paramètres/tutoriel, 5 visuels, 86 instrumentés et 42 captures synthétiques. Le SHA final et les résultats sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-settings). Aucune installation appareil assistant revendiquée ni observation privée publiée.
+
+Socle `7c10cc3` (PR nº 64), trois contrôles après fusion réussis : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46289097459), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46289097493), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46289097460). Moteur, bundle, PNJ, replay, statistiques et confirmations de nouvelle partie sont conservés. Backend, online, diffusion et entraînement GPU restent en pause. Après livraison : ouvrir les paramètres, modifier un réglage de confort, revenir à l’accueil puis rouvrir les paramètres et reprendre le solo ; aucune partie complète ni nouvelle partie imposée.
+
+
 ## Accueil du club et marque vectorielle — 29 novembre 2026
 
 L’accueil de production solo prolonge désormais la scène de partie : fond vert nuit, texte ivoire, action principale dorée et portraits locaux de Marcel, Éloïse et Samir. L’entrée « Jouer en solo » délègue toujours au parcours de reprise existant ; le menu ne lit pas de sauvegarde et ne crée pas de runtime. Statistiques solo, Paramètres et Tutoriel gardent leurs destinations. Les grandes tailles de texte adoptent une colonne défilante et conservent l’action principale visible. L’accueil de développement online opt-in conserve son rendu historique.

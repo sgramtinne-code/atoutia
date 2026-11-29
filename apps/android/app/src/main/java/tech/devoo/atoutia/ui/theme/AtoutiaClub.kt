@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -28,6 +31,23 @@ internal object AtoutiaClubPalette {
     val muted = Color(0xFFB6C8BA)
     val gold = Color(0xFFE7C16B)
     val red = Color(0xFFFFB9B0)
+}
+
+/** Local club surfaces keep the application's typography and system font scale. */
+@Composable
+internal fun AtoutiaClubTheme(content: @Composable () -> Unit) {
+    val colors = darkColorScheme(
+        primary = AtoutiaClubPalette.gold, onPrimary = AtoutiaClubPalette.background,
+        primaryContainer = AtoutiaClubPalette.raised, onPrimaryContainer = AtoutiaClubPalette.cream,
+        secondary = AtoutiaClubPalette.muted, onSecondary = AtoutiaClubPalette.background,
+        background = AtoutiaClubPalette.background, onBackground = AtoutiaClubPalette.cream,
+        surface = AtoutiaClubPalette.raised, onSurface = AtoutiaClubPalette.cream,
+        surfaceVariant = Color(0xFF24443E), onSurfaceVariant = AtoutiaClubPalette.muted,
+        outline = Color(0xFF809B90), outlineVariant = Color(0xFF33524B),
+        error = AtoutiaClubPalette.red, onError = Color(0xFF4F1118),
+        errorContainer = Color(0xFF5D262C), onErrorContainer = Color(0xFFFFDAD6),
+    )
+    MaterialTheme(colorScheme = colors, typography = MaterialTheme.typography, content = content)
 }
 
 /** A code-native mark; its colour and silhouette never depend on an emoji font. */
@@ -58,7 +78,7 @@ internal fun AtoutiaSpade(modifier: Modifier = Modifier, color: Color = AtoutiaC
 @Composable
 internal fun AtoutiaClubSystemBars() {
     val view = LocalView.current
-    val window = LocalContext.current.clubActivity()?.window
+    val window = (view.parent as? DialogWindowProvider)?.window ?: LocalContext.current.clubActivity()?.window
     DisposableEffect(window, view) {
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         if (controller == null) onDispose { }

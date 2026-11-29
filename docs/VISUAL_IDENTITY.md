@@ -1,5 +1,12 @@
 # ATOUTIA — identité visuelle
 
+## Paramètres du club
+
+Les paramètres gardent le fond vert nuit et les textes ivoire, avec un contour doré et un bouton radio pour le choix actif. Toute la ligne est sélectionnable, avec un rôle accessible RadioButton ou Switch. Le retour et le statut d’enregistrement restent fixes ; les contenus défilent en deux panneaux sur un paysage large, en une colonne sur un écran étroit ou à texte augmenté. Les textes restent complets et utilisent la taille système.
+
+Le statut d’erreur conserve une couleur contrastée et une annonce accessible. Une préférence n’apparaît sélectionnée qu’après écriture réussie ; aucune sauvegarde ou politique n’est changée par cette présentation. Les barres système suivent la fenêtre réellement affichée, y compris pour les paramètres ouverts dans un dialogue. Les mêmes couleurs couvrent la préparation et l’erreur de lecture des réglages.
+
+
 ## Accueil du club
 
 L’accueil solo et la table partagent `AtoutiaClubPalette` : vert nuit, ivoire et or doux. Le menu reste sombre quel que soit le thème système ; les écrans de lecture et fenêtres gardent leur propre thème. Le signe de marque `AtoutiaSpade` est un tracé vectoriel local, sans glyphe emoji, repris dans le bandeau de partie. La politique des icônes système claires est restaurée en quittant ces surfaces.

@@ -181,7 +181,7 @@ class OfflineProfileInstrumentedTest {
         compose.onNodeWithText("Online instance 1").assertIsDisplayed()
         compose.onNodeWithText("Ouvrir les réglages").performClick()
         waitForTag("solo-settings")
-        compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.onNodeWithText("Online instance 1").assertIsDisplayed()
         assertEquals(1, starts.get())
         assertEquals(0, closes.get())

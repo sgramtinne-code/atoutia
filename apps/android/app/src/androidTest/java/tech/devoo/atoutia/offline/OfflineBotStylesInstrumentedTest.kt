@@ -116,7 +116,7 @@ class OfflineBotStylesInstrumentedTest {
             compose.onNodeWithTag("solo-bots-MIXED").performScrollTo().performClick()
             compose.waitUntil(5_000) { SoloPreferences.decode(preferences.read()).botTable == SoloBotTable.MIXED }
             waitForSelection("solo-bots-MIXED")
-            compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+            compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
             assertEquals(before, store.read())
             compose.onNodeWithText("Solo hors ligne").performClick()
             waitForTag("solo-options")

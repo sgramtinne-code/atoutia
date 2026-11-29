@@ -1,5 +1,13 @@
 package tech.devoo.atoutia.offline
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
@@ -93,7 +101,7 @@ class SoloSettingsTutorialInstrumentedTest {
             compose.waitUntil(5_000) { SoloPreferences.decode(AndroidOfflineSaveStore(file).read()).confirmCards }
             val expected = SoloPreferences(SoloPace.RELAXED, true)
             assertEquals(expected, SoloPreferences.decode(AndroidOfflineSaveStore(file).read()))
-            compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+            compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
             compose.onNodeWithText("Paramètres").performClick()
             waitForTag("solo-settings")
             compose.onNodeWithTag("solo-pace-RELAXED").performScrollTo().assertIsSelected()
@@ -170,7 +178,7 @@ class SoloSettingsTutorialInstrumentedTest {
         compose.onNodeWithText("Online instance 1").performClick()
         waitForTag("solo-settings")
         compose.onNodeWithTag("solo-settings").assertIsDisplayed()
-        compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.onNodeWithText("Online instance 1").assertIsDisplayed()
         assertEquals(1, starts.get())
         assertEquals(0, closes.get())
@@ -178,6 +186,126 @@ class SoloSettingsTutorialInstrumentedTest {
 
     @Test fun confirmingAndCancellingACardKeepsTheSavedGameUntilTheSingleAcceptedMove() = checkCardPlay(true)
     @Test fun defaultCardPlaySubmitsDirectlyWithoutAConfirmation() = checkCardPlay(false)
+
+    private fun captureSettings(name: String) {
+        compose.waitForIdle()
+        val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+        val bitmap = compose.onNodeWithTag("settings-viewport").captureToImage().asAndroidBitmap()
+        File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    @Test fun clubSettingsKeepReturnFixedAndAllChoicesReachableWithLargeText() {
+        landscape()
+        val scenario = mutableIntStateOf(0)
+        val preferences = mutableStateOf(SoloPreferences())
+        var changes = 0
+        var homes = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, if (scenario.intValue == 2) 2f else 1.3f)) {
+                AtoutiaTheme(darkTheme = scenario.intValue == 1) {
+                    Box(Modifier.requiredSize(if (scenario.intValue == 0) 820.dp else 640.dp, if (scenario.intValue == 0) 400.dp else 320.dp)
+                        .testTag("settings-viewport")) {
+                        key(scenario.intValue) {
+                            SoloSettingsContent(preferences.value, false, false,
+                                { preferences.value = it; changes++ }, { homes++ })
+                        }
+                    }
+                }
+            }
+        }
+        val names = listOf("settings-club-wide.png", "settings-club-compact.png", "settings-club-large-text.png")
+        val tags = SoloBotTable.entries.map { "solo-bots-${it.name}" } + SoloPace.entries.map { "solo-pace-${it.name}" } + "solo-confirm-cards"
+        for (index in 0..2) {
+            compose.runOnIdle { scenario.intValue = index }
+            val viewport = compose.onNodeWithTag("settings-viewport").getUnclippedBoundsInRoot()
+            val header = compose.onNodeWithTag("settings-header").getUnclippedBoundsInRoot()
+            val home = compose.onNodeWithTag("settings-home").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(home.top >= viewport.top && home.bottom <= viewport.bottom && home.left >= viewport.left && home.right <= viewport.right)
+            assertTrue(home.bottom - home.top >= 48.dp)
+            captureSettings(names[index])
+            for (tag in tags) {
+                val choice = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertHasClickAction()
+                val bounds = choice.getUnclippedBoundsInRoot()
+                assertTrue("Large choice target: $tag", bounds.right - bounds.left >= 48.dp && bounds.bottom - bounds.top >= 48.dp)
+                assertEquals(header, compose.onNodeWithTag("settings-header").getUnclippedBoundsInRoot())
+                assertEquals(home, compose.onNodeWithTag("settings-home").assertIsDisplayed().getUnclippedBoundsInRoot())
+                if (tag != "solo-confirm-cards") {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    compose.onNodeWithTag("$tag-label", useUnmergedTree = true)
+                        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    val layout = layouts.single()
+                    assertFalse("Complete label: $tag", layout.didOverflowHeight)
+                    assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                    assertTrue((0 until layout.lineCount).all { !layout.isLineEllipsized(it) })
+                }
+            }
+        }
+        compose.runOnIdle { assertEquals(0, changes); assertEquals(0, homes) }
+        compose.onNodeWithTag("solo-confirm-cards").performClick().assertIsOn()
+        compose.onNodeWithTag("settings-home").performClick()
+        compose.runOnIdle { assertEquals(1, changes); assertEquals(1, homes); assertTrue(preferences.value.confirmCards) }
+    }
+
+    @Test fun wholeSettingRowsBlockPendingWritesAndKeepPreviousValuesAfterFailure() {
+        landscape()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val fail = AtomicBoolean(true)
+        val writes = AtomicInteger()
+        val homes = AtomicInteger()
+        val persisted = mutableListOf<SoloPreferences>()
+        val visible = mutableStateOf(true)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(640.dp, 360.dp).testTag("settings-viewport")) {
+                        if (visible.value) SoloSettingsScreen(SoloPreferences(), save = { next ->
+                            if (writes.incrementAndGet() == 1) {
+                                entered.countDown()
+                                check(release.await(20, TimeUnit.SECONDS))
+                            }
+                            if (fail.get()) throw IOException("Synthetic write failure")
+                            synchronized(persisted) { persisted.add(next) }
+                        }, onHome = { homes.incrementAndGet() })
+                    }
+                }
+            }
+        }
+        try {
+            compose.onNodeWithTag("solo-bots-CAREFUL").performScrollTo().performClick()
+            compose.waitUntil(5_000) { entered.count == 0L }
+            compose.onNodeWithText("Enregistrement…").assertIsDisplayed()
+            compose.onNodeWithTag("solo-bots-MIXED").assertIsSelected()
+            compose.onNodeWithTag("solo-bots-CAREFUL").assertIsNotSelected()
+            compose.onNodeWithTag("settings-home").assertIsNotEnabled().performTouchInput { click() }
+            compose.onNodeWithTag("solo-bots-BOLD").performScrollTo().assertIsNotEnabled().performTouchInput { click() }
+            compose.onNodeWithTag("solo-confirm-cards").performScrollTo().assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            assertEquals(1, writes.get())
+            assertEquals(0, homes.get())
+            release.countDown()
+            waitForTag("solo-settings-error")
+            compose.onNodeWithText("Modification non enregistrée").assertIsDisplayed()
+            compose.onNodeWithTag("solo-settings-error").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("solo-bots-MIXED").assertIsSelected()
+            compose.onNodeWithTag("solo-confirm-cards").assertIsOff()
+            assertTrue(synchronized(persisted) { persisted.isEmpty() })
+            captureSettings("settings-club-save-error.png")
+            fail.set(false)
+            compose.onNodeWithTag("solo-bots-CAREFUL").performScrollTo().performClick()
+            waitForSelected("solo-bots-CAREFUL")
+            compose.onNodeWithTag("solo-settings-error").assertDoesNotExist()
+            assertEquals(2, writes.get())
+            assertEquals(listOf(SoloPreferences(botTable = SoloBotTable.CAREFUL)), synchronized(persisted) { persisted.toList() })
+            compose.onNodeWithTag("settings-home").assertIsEnabled().performClick()
+            assertEquals(1, homes.get())
+        } finally {
+            release.countDown()
+            compose.runOnIdle { visible.value = false }
+        }
+    }
 
     private fun checkCardPlay(confirm: Boolean) {
         landscape()
