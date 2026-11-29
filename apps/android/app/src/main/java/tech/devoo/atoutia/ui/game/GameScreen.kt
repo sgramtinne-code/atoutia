@@ -340,6 +340,9 @@ internal fun GameScreen(
 
     val controlsContent:
         @Composable (Boolean) -> Unit = { includeHand ->
+            if (!isMatchCompleted && publicMatch.phase == DealPhase.PLAYING && publicMatch.taker != null) {
+                ContractSummary(localPlayer = session.player, taker = publicMatch.taker)
+            }
             if (canExpandHand) {
                 OutlinedButton(
                     onClick = { expandedHand = true },
@@ -614,7 +617,9 @@ private fun PlayerHandPanel(
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            Modifier.padding(if (compact) 8.dp else 16.dp),
+            // The fan already reserves vertical clearance around its rotated cards.
+            // Keep secondary controls readable on short landscape screens without shrinking cards.
+            Modifier.padding(horizontal = if (compact) 8.dp else 16.dp, vertical = if (compact) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 12.dp),
         ) {
             if (!compact) {

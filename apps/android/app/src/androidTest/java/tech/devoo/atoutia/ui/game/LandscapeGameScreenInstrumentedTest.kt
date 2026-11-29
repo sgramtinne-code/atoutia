@@ -164,6 +164,91 @@ class LandscapeGameScreenInstrumentedTest {
         captureResult("score-stacked.png")
     }
 
+    @Test fun contractFollowsEveryViewerAndTakerWithoutMovingTheHand() {
+        val initial = fixture()
+        show(initial, fontScale = 1.3f)
+        val handBounds = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        for (player in PlayerPosition.entries) for (taker in PlayerPosition.entries) {
+            val viewer = forViewer(initial, player, null)
+            val snapshot = viewer.document.snapshot
+            compose.runOnIdle {
+                displayedSession.value = viewer.copy(document = viewer.document.copy(snapshot = snapshot.copy(
+                    match = snapshot.match.copy(publicMatch = snapshot.match.publicMatch.copy(taker = taker)),
+                )))
+            }
+            val taking = player.ordinal % 2 == taker.ordinal % 2
+            val who = when { taker == player -> "vous"; taking -> "votre partenaire"; else -> "adversaire" }
+            compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed()
+                .assertTextEquals(if (taking) "Votre équipe prend" else "Votre équipe défend")
+            val roleBounds = compose.onNodeWithTag("contract-role").getUnclippedBoundsInRoot()
+            val controlsBounds = compose.onNodeWithTag("game-secondary-controls").getUnclippedBoundsInRoot()
+            assertTrue("Contract role must be fully readable: $roleBounds / $controlsBounds",
+                roleBounds.top >= controlsBounds.top && roleBounds.bottom <= controlsBounds.bottom)
+            if (player == PlayerPosition.PLAYER_0 && taker == PlayerPosition.PLAYER_2) captureResult("contract-game.png")
+            compose.onNodeWithTag("contract-taker").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Preneur : $who (J${taker.ordinal + 1})")
+            compose.onNodeWithTag("contract-goal").performScrollTo().assertIsDisplayed().assertTextEquals(
+                if (taking) "Votre équipe doit marquer plus de points que les adversaires sur cette donne."
+                else "Les adversaires doivent marquer plus de points que votre équipe sur cette donne.")
+            compose.onNodeWithTag("contract-tie").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("La Belote compte dans cette comparaison. À égalité : litige.")
+            assertEquals(handBounds, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+            assertHandVisible(initial)
+        }
+        // No stale contract while bidding, with missing public information, or after a deal/match ends.
+        val unknown = initial.document.snapshot
+        compose.runOnIdle {
+            displayedSession.value = initial.copy(document = initial.document.copy(snapshot = unknown.copy(
+                match = unknown.match.copy(publicMatch = unknown.match.publicMatch.copy(taker = null)),
+            )))
+        }
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
+        compose.runOnIdle { displayedSession.value = fixture(PlayerActionMode.BID) }
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
+        compose.runOnIdle {
+            displayedSession.value = initial.copy(document = initial.document.copy(snapshot = unknown.copy(
+                match = unknown.match.copy(publicMatch = unknown.match.publicMatch.copy(phase = DealPhase.FINISHED)),
+            )))
+        }
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
+        compose.runOnIdle { displayedSession.value = fixture(PlayerActionMode.MATCH_FINISHED) }
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
+    }
+
+    @Test fun contractExplanationFitsNarrowWidthWithLargeText() {
+        val taker = mutableStateOf(PlayerPosition.PLAYER_2)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(240.dp, 320.dp).testTag("test-viewport")) {
+                        ContractSummary(PlayerPosition.PLAYER_0, taker.value)
+                    }
+                }
+            }
+        }
+        for (taking in listOf(true, false)) {
+            compose.runOnIdle { taker.value = if (taking) PlayerPosition.PLAYER_2 else PlayerPosition.PLAYER_3 }
+            for (tag in listOf("contract-role", "contract-taker", "contract-goal", "contract-tie")) {
+                val node = compose.onNodeWithTag(tag).assertIsDisplayed()
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertTrue("Contract explanation must not overflow: $tag", !layout.hasVisualOverflow)
+                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                for (line in 0 until layout.lineCount) {
+                    assertTrue("Contract line clipped: $tag / $line", !layout.isLineEllipsized(line) &&
+                        layout.getLineLeft(line) >= -0.5f && layout.getLineRight(line) <= layout.size.width + 0.5f)
+                }
+                val bounds = node.getUnclippedBoundsInRoot()
+                val viewport = compose.onNodeWithTag("test-viewport").getUnclippedBoundsInRoot()
+                assertTrue("Contract text outside viewport: $tag / $bounds", bounds.left >= viewport.left &&
+                    bounds.right <= viewport.right && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom)
+            }
+            captureResult(if (taking) "contract-taking.png" else "contract-defense.png")
+        }
+    }
+
     private fun assertCompleteText(tag: String) {
         val node = compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
@@ -484,6 +569,7 @@ class LandscapeGameScreenInstrumentedTest {
         val adjudication = GameRealtimeAdjudicationEvent(active.sessionId,
             GameRealtimeAdjudication.Forfeit(PlayerPosition.PLAYER_0, MatchTeam.TEAM_0, MatchTeam.TEAM_1, 1000L))
         show(active, fontScale = 1.3f, presence = reconnectingPresence(active), adjudication = adjudication)
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
         compose.onNodeWithText("Défaite").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Votre équipe perd par forfait.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reconnexion").assertDoesNotExist()
