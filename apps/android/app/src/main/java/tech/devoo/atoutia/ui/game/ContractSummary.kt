@@ -26,7 +26,7 @@ internal fun ContractSummary(localPlayer: PlayerPosition, taker: PlayerPosition)
         else -> "adversaire"
     }
     OutlinedCard(Modifier.fillMaxWidth().testTag("contract-summary")) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 if (taking) "Votre équipe prend" else "Votre équipe défend",
                 modifier = Modifier.fillMaxWidth().testTag("contract-role").semantics { heading() },

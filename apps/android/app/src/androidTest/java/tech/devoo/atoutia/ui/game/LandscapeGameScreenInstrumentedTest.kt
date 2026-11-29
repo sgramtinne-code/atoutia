@@ -180,6 +180,10 @@ class LandscapeGameScreenInstrumentedTest {
             val who = when { taker == player -> "vous"; taking -> "votre partenaire"; else -> "adversaire" }
             compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed()
                 .assertTextEquals(if (taking) "Votre équipe prend" else "Votre équipe défend")
+            val roleBounds = compose.onNodeWithTag("contract-role").getUnclippedBoundsInRoot()
+            val controlsBounds = compose.onNodeWithTag("game-secondary-controls").getUnclippedBoundsInRoot()
+            assertTrue("Contract role must be fully readable: $roleBounds / $controlsBounds",
+                roleBounds.top >= controlsBounds.top && roleBounds.bottom <= controlsBounds.bottom)
             if (player == PlayerPosition.PLAYER_0 && taker == PlayerPosition.PLAYER_2) captureResult("contract-game.png")
             compose.onNodeWithTag("contract-taker").performScrollTo().assertIsDisplayed()
                 .assertTextEquals("Preneur : $who (J${taker.ordinal + 1})")
