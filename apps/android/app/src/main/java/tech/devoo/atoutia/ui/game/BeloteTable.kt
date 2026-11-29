@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,56 +95,32 @@ fun BeloteTable(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1.12f),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             seat(leftPlayer, Modifier)
-                            card(leftPlayer)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                card(leftPlayer)
+                                TrickStatus(trick?.plays?.size ?: 0)
+                            }
                         }
 
                         Column(
-                            modifier = Modifier.weight(1.8f),
+                            modifier = Modifier.weight(1.88f),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 seat(topPlayer, Modifier.weight(1f))
                                 card(topPlayer)
                             }
 
-                            Surface(
-                                modifier = Modifier.testTag("table-trick-status"),
-                                shape = RoundedCornerShape(10.dp),
-                                color = TablePalette.seat,
-                                contentColor = TablePalette.paper,
-                            ) {
-                                Column(
-                                    Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    if (phase == DealPhase.FINISHED && !compact) {
-                                        Text(
-                                            "Donne terminée",
-                                            color = TablePalette.paper,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    }
-                                    Text(
-                                        "Pli · ${trick?.plays?.size ?: 0}/4",
-                                        color = TablePalette.paper,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 seat(localPlayer, Modifier.weight(1f))
@@ -163,6 +140,23 @@ fun BeloteTable(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TrickStatus(playedCards: Int) {
+    Surface(
+        modifier = Modifier.width(32.dp).testTag("table-trick-status"),
+        shape = RoundedCornerShape(10.dp),
+        color = TablePalette.seat,
+        contentColor = TablePalette.paper,
+    ) {
+        Text(
+            "Pli · $playedCards/4",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -326,7 +320,7 @@ private fun PlayerSeatBadge(
                         if (
                             compact
                         ) {
-                            4.dp
+                            2.dp
                         } else {
                             12.dp
                         },
