@@ -1,5 +1,12 @@
 # ATOUTIA — identité visuelle
 
+## Accueil du club
+
+L’accueil solo et la table partagent `AtoutiaClubPalette` : vert nuit, ivoire et or doux. Le menu reste sombre quel que soit le thème système ; les écrans de lecture et fenêtres gardent leur propre thème. Le signe de marque `AtoutiaSpade` est un tracé vectoriel local, sans glyphe emoji, repris dans le bandeau de partie. La politique des icônes système claires est restaurée en quittant ces surfaces.
+
+L’accueil présente une promesse courte, « Votre table. Votre moment. », puis une action principale dorée avec les trois portraits existants. Les actions de statistiques, paramètres et tutoriel restent secondaires et lisibles. À grande taille de texte, la disposition devient une colonne défilante et retire les décorations pour réserver l’espace aux commandes. Le menu ne calcule aucun état de partie et ne remplace pas implicitement une sauvegarde.
+
+
 ## Scène solo courante
 
 La scène solo remplace la disposition technique à deux colonnes par un espace de jeu vert nuit, avec tapis ovale, trois personnages et une main complète en bas. Le fond fixe `#071C1A`, le texte ivoire `#FFF5E6`, les secondaires `#B6C8BA` et l’or `#E7C16B` composent l’identité du club dans les deux réglages système clair/sombre. Les fenêtres de détails suivent le thème système. Les cartes gardent leur papier et leurs encres ; le contraste de l’atout est contrôlé sur le vrai fond sombre.

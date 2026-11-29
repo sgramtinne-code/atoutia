@@ -12,6 +12,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -133,6 +136,53 @@ class AtoutiaVisualIdentityInstrumentedTest {
             }
         }
         compose.runOnIdle { assertEquals(List(3) { listOf("SOLO", "STATS", "SETTINGS", "LEARN") }.flatten(), selected) }
+    }
+
+    @Test fun clubHomeKeepsItsWideLayoutReadableAndRestoresSystemIconsWhenLeaving() {
+        val club = mutableStateOf(true)
+        val dark = mutableStateOf(false)
+        val bars = androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+        val oldStatus = bars.isAppearanceLightStatusBars
+        val oldNavigation = bars.isAppearanceLightNavigationBars
+        var selections = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme(darkTheme = dark.value) {
+                    Box(Modifier.requiredSize(820.dp, 400.dp).testTag("visual-viewport")) {
+                        if (club.value) AtoutiaHomeScreen(onlineEnabled = false) { selections++ }
+                        else Surface(Modifier.fillMaxSize()) { Text("Écran de lecture") }
+                    }
+                }
+            }
+        }
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            val viewport = compose.onNodeWithTag("visual-viewport").getUnclippedBoundsInRoot()
+            for (tag in listOf("home-solo", "home-STATS", "home-SETTINGS", "home-LEARN")) {
+                val bounds = compose.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
+                assertTrue("Every choice fits the wide menu: $tag / $bounds", bounds.left >= viewport.left && bounds.right <= viewport.right && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom)
+                assertTrue(bounds.bottom - bounds.top >= 48.dp && bounds.right - bounds.left >= 48.dp)
+            }
+            for ((tag, background) in listOf("club-wordmark" to AtoutiaClubPalette.background, "club-play-label" to AtoutiaClubPalette.gold)) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithTag(tag, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertFalse(layout.didOverflowHeight)
+                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                assertTrue((0 until layout.lineCount).all { !layout.isLineEllipsized(it) })
+                val foreground = layout.layoutInput.style.color.luminance()
+                val backdrop = background.luminance()
+                assertTrue("Club text contrast must reach 4.5:1", (maxOf(foreground, backdrop) + 0.05f) / (minOf(foreground, backdrop) + 0.05f) >= 4.5f)
+            }
+            compose.runOnIdle { assertFalse(bars.isAppearanceLightStatusBars); assertFalse(bars.isAppearanceLightNavigationBars); assertEquals(0, selections) }
+            if (!night) capture("home-club-wide.png")
+        }
+        compose.runOnIdle { club.value = false }
+        compose.onNodeWithText("Écran de lecture").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(oldStatus, bars.isAppearanceLightStatusBars); assertEquals(oldNavigation, bars.isAppearanceLightNavigationBars); club.value = true }
+        compose.onNodeWithTag("home-solo").assertIsDisplayed()
+        compose.runOnIdle { assertFalse(bars.isAppearanceLightStatusBars); assertFalse(bars.isAppearanceLightNavigationBars); assertEquals(0, selections) }
     }
 
 }

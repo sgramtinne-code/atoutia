@@ -1,5 +1,6 @@
 package tech.devoo.atoutia.ui.game
 
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
 import android.graphics.Bitmap
 import java.io.File
 import androidx.compose.ui.graphics.compositeOver
@@ -526,7 +527,7 @@ class LandscapeGameScreenInstrumentedTest {
                 compose.onNodeWithTag("hud-trump").assertIsDisplayed()
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 val foreground = layouts.single().layoutInput.style.color.luminance()
-                val background = SoloPalette.background.luminance()
+                val background = AtoutiaClubPalette.background.luminance()
                 val ratio = (maxOf(foreground, background) + 0.05f) / (minOf(foreground, background) + 0.05f)
                 assertTrue("Trump contrast must reach 4.5:1: $suit / $night / $ratio", ratio >= 4.5f)
                 assertCompleteText("hud-trump")
