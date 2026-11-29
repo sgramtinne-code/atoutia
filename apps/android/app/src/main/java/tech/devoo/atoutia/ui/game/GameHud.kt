@@ -39,6 +39,7 @@ fun GameHud(
     revision: Int,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    showRevision: Boolean = true,
 ) {
     val ownTeam0 = localPlayer.matchTeam() == MatchTeam.TEAM_0
     val ownScore = if (ownTeam0) scoreTeam0 else scoreTeam1
@@ -86,7 +87,8 @@ fun GameHud(
             if (!compact) {
                 Text(
                     "Donne $dealNumber · Donneur J${dealer.ordinal + 1} · " +
-                        "Preneur ${taker?.let { "J${it.ordinal + 1}" } ?: "—"} · R$revision",
+                        "Preneur ${taker?.let { "J${it.ordinal + 1}" } ?: "—"}" +
+                        if (showRevision) " · R$revision" else "",
                     style = MaterialTheme.typography.labelSmall,
                 )
             }

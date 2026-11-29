@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 import tech.devoo.atoutia.network.game.BiddingActionSnapshot
-import tech.devoo.atoutia.network.game.CardSuit
 import tech.devoo.atoutia.network.game.DealPhase
 import tech.devoo.atoutia.network.game.GameRealtimeAdjudication
 import tech.devoo.atoutia.network.game.GameRealtimeAdjudicationEvent
@@ -272,6 +271,7 @@ internal fun GameScreen(
                     Modifier.fillMaxWidth(),
 
                 compact = compact,
+                showRevision = !local,
             )
         }
 
@@ -340,16 +340,14 @@ internal fun GameScreen(
 
     val controlsContent:
         @Composable (Boolean) -> Unit = { includeHand ->
+            if (canExpandHand) {
+                AtoutiaActionButton(label = "Agrandir la main", onClick = { expandedHand = true },
+                    enabled = !isSubmitting,
+                    modifier = Modifier.fillMaxWidth().testTag("expand-player-hand"))
+            }
             if (!isMatchCompleted && actions.mode != PlayerActionMode.BID) publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it) }
             if (!isMatchCompleted && publicMatch.phase == DealPhase.PLAYING && publicMatch.taker != null) {
                 ContractSummary(localPlayer = session.player, taker = publicMatch.taker)
-            }
-            if (canExpandHand) {
-                OutlinedButton(
-                    onClick = { expandedHand = true },
-                    enabled = !isSubmitting,
-                    modifier = Modifier.fillMaxWidth().testTag("expand-player-hand"),
-                ) { Text("Agrandir la main") }
             }
             if (
                 !isForfeitCompleted &&
@@ -438,15 +436,16 @@ internal fun GameScreen(
             if (!includeHand) {
                 Text(
                     "Donne ${publicMatch.dealNumber} · Donneur J${publicMatch.dealer.ordinal + 1} · " +
-                        "Preneur ${publicMatch.taker?.let { "J${it.ordinal + 1}" } ?: "—"} · R${session.revision}",
+                        "Preneur ${publicMatch.taker?.let { "J${it.ordinal + 1}" } ?: "—"}" +
+                        if (local) "" else " · R${session.revision}",
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
             if (local && localBotTitle != null) {
                 Text(localBotTitle, modifier = Modifier.testTag("solo-active-bots"), style = MaterialTheme.typography.titleSmall)
                 if (localBotDetails != null) Text(localBotDetails)
-                if (!isMatchCompleted && onNewLocalGame != null) OutlinedButton(onClick = onNewLocalGame,
-                    enabled = !isSubmitting, modifier = Modifier.fillMaxWidth().testTag("solo-new-game")) { Text("Nouvelle partie solo") }
+                if (!isMatchCompleted && onNewLocalGame != null) AtoutiaActionButton(label = "Nouvelle partie solo", onClick = onNewLocalGame,
+                    enabled = !isSubmitting, modifier = Modifier.fillMaxWidth().testTag("solo-new-game"))
             }
         }
 
@@ -485,9 +484,7 @@ internal fun GameScreen(
 
     val returnHomeContent: @Composable () -> Unit = {
         if (!isMatchCompleted && onReturnToHome != null) {
-            OutlinedButton(onClick = onReturnToHome, enabled = !isSubmitting) {
-                Text("Retour à l’accueil")
-            }
+            AtoutiaActionButton(label = "Retour à l’accueil", onClick = onReturnToHome, enabled = !isSubmitting)
         }
     }
 
@@ -578,32 +575,6 @@ internal fun GameScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BiddingPanel(
-    actions: List<BiddingActionSnapshot>,
-    state: GameBiddingUiState,
-    enabled: Boolean,
-    onAction: (BiddingActionSnapshot) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        actions.forEach { action ->
-            BiddingActionButton(
-                action = action,
-                enabled = enabled,
-                onClick = { onAction(action) },
-            )
-        }
-        when (state) {
-            GameBiddingUiState.Idle -> Unit
-            GameBiddingUiState.Submitting -> CommandSubmittingRow("Validation de l’enchère…")
-            is GameBiddingUiState.Failed -> CommandFailureText(state.message)
         }
     }
 }
@@ -895,48 +866,12 @@ private fun MatchCompletionActions(
 
 @Composable
 private fun MatchReplayButton(onReplay: () -> Unit) {
-    Button(
-        onClick = onReplay,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("match-replay"),
-    ) { Text("Rejouer") }
+    AtoutiaActionButton(label = "Rejouer", onClick = onReplay, primary = true,
+        modifier = Modifier.fillMaxWidth().testTag("match-replay"))
 }
 
 @Composable
-private fun BiddingActionButton(
-    action: BiddingActionSnapshot,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val label =
-        when (
-            action
-        ) {
-            is BiddingActionSnapshot.Pass ->
-                "Passer"
-
-            is BiddingActionSnapshot.Take ->
-                "Prendre à ${action.suit.toDisplayName()}"
-        }
-
-    Button(
-        onClick =
-            onClick,
-
-        enabled =
-            enabled,
-
-        modifier =
-            Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text =
-                label,
-        )
-    }
-}
-
-@Composable
-private fun CommandSubmittingRow(
+internal fun CommandSubmittingRow(
     message: String,
 ) {
     Row(
@@ -961,7 +896,7 @@ private fun CommandSubmittingRow(
 }
 
 @Composable
-private fun CommandFailureText(
+internal fun CommandFailureText(
     message: String,
 ) {
     Text(
@@ -1029,22 +964,4 @@ private fun PlayerPosition.toDisplayName():
 
         PlayerPosition.PLAYER_3 ->
             "Joueur 4"
-    }
-
-private fun CardSuit.toDisplayName():
-    String =
-    when (
-        this
-    ) {
-        CardSuit.CLUBS ->
-            "trèfle"
-
-        CardSuit.DIAMONDS ->
-            "carreau"
-
-        CardSuit.HEARTS ->
-            "cœur"
-
-        CardSuit.SPADES ->
-            "pique"
     }

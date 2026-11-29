@@ -1,5 +1,16 @@
 # ATOUTIA — Directives de travail
 
+## Identité visuelle et hiérarchie des actions — lot suivant
+
+La direction d’ATOUTIA est fixée dans la [charte visuelle](docs/VISUAL_IDENTITY.md) : club de belote contemporain, vert forêt, ivoire, encre et or doux, avec le pique comme signe de marque. La V1 reste centrée sur le solo et le visuel ; backend, diffusion publique et entraînement GPU restent en pause.
+
+Branche `feat/solo-action-hierarchy` depuis `8453f19` ([PR nº 61 intégrée](https://github.com/sgramtinne-code/atoutia/pull/61)). Le composant partagé `AtoutiaActionButton` harmonise les actions du jeu avec des coins de 16 dp, des textes lisibles et une cible minimale de 48 dp. Prendre/rejouer sont pleins ; passer, agrandir la main, consulter/fermer un bilan et revenir sont bordés. L’ordre fourni par le moteur est conservé. L’accès à la main agrandie passe avant les détails du contrat dans les commandes défilantes, sans déplacer la main ni la table.
+
+Deux tests paysage ajoutés couvrent l’ordre des enchères, les cibles et les taps désactivés en clair/sombre, puis l’accès à la main avant défilement à 640 × 360 dp/texte 1,3, l’ouverture/fermeture du dialogue, la main fixe et les transitions d’état. Les anciennes assertions restent conservées. La CI attend 28 paysage, 80 instrumentés et 33 captures. Pas de changement moteur, règles, PNJ, sauvegarde ou backend ; les confirmations de nouvelle partie et les protections d’envoi restent conservées.
+
+Le statut du dernier SHA, les contrôles et la fusion sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-action-hierarchy). Aucun SDK Android local assistant ni essai PC de ce nouveau lot revendiqué. Les observations privées restent hors du dépôt. Contrôle appareil après livraison : reprendre le solo, ouvrir la main agrandie, puis vérifier les enchères sans terminer un match. Les transitions et les autres écrans seront harmonisés ensuite selon la charte.
+
+
 ## Finition du tapis et des places — lot visuel
 
 Branche `feat/table-visual-polish` depuis le main `81dc05e` ([PR nº 60 intégrée](https://github.com/sgramtinne-code/atoutia/pull/60)). Son socle est confirmé par les trois CI de main : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830821), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830791), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830795) : 612 moteur, 643 backend, 27 offline, 270 JVM, 75 instrumentés.

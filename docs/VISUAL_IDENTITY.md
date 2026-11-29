@@ -1,0 +1,51 @@
+# ATOUTIA — identité visuelle
+
+Direction retenue le 29 novembre 2026 : **un club de belote contemporain**, chaleureux, lisible et personnel. Cette identité se construit dans les vrais écrans Android et se vérifie sur appareil. Elle accompagne la V1 solo hors ligne.
+
+## Signature
+
+- Vert forêt : le tapis et l’action principale en thème clair.
+- Ivoire et encre : des cartes qui gardent leur contraste dans les deux thèmes.
+- Or doux : un accent pour le joueur actif et les détails du tapis ; en sombre, l’action principale.
+- Pique : le signe de marque déjà présent à l’accueil, associé au nom ATOUTIA.
+- Un mot-symbole avec empattements à l’accueil ; une police sans empattements pour lire et jouer.
+
+La composition, les couleurs, les formes et le vocabulaire doivent rendre ATOUTIA reconnaissable d’un écran à l’autre. Les choix graphiques restent subordonnés à la lecture des cartes, à la compréhension du tour et au confort de jeu.
+
+## Couleurs et sources
+
+| Usage | Référence actuelle | Source |
+| --- | --- | --- |
+| Action principale, clair | `#0C624D` | `AtoutiaLightColors.primary` |
+| Fond clair | `#F6F3EA` | `AtoutiaLightColors.background` |
+| Fond sombre | `#0A1821` | `AtoutiaDarkColors.background` |
+| Action principale, sombre | `#E5C27A` | `AtoutiaDarkColors.primary` |
+| Papier des cartes | `#FFFBF2` | `AtoutiaCardPalette.paper` |
+| Encre noire / rouge des cartes | `#12202A` / `#8F181F` | `AtoutiaCardPalette` |
+| Tapis éclairé / profond | `#24764F` / `#0A4334` | `TablePalette` |
+| Filet et tour actif | `#D8BD7A` | `TablePalette.piping` |
+
+Utiliser les couleurs sémantiques du thème pour les textes et les actions. Les cartes conservent leur papier et leur encre. Les atouts du bandeau utilisent des symboles texte et une couleur contrastée dans chaque thème. La couleur ne remplace jamais le nom d’une enseigne, un état de connexion ou le texte « À jouer ».
+
+## Formes et rythme
+
+Les cartes gardent leurs coins de 8 dp. Les actions du jeu utilisent des rectangles arrondis de 16 dp, les grandes entrées d’accueil 20 dp et la table des coins plus amples. Les espacements usuels sont 8, 12, 16 et 24 dp ; les zones compactes peuvent employer 4 dp pour préserver la lisibilité.
+
+Le tapis a un éclairage et un tissage discrets, dessinés localement en vecteurs. La décoration reste derrière les cartes et les libellés. Chaque action possède une cible réelle d’au moins 48 dp. La taille des cartes et le texte système ne sont pas réduits pour faire entrer davantage de commandes.
+
+## Hiérarchie des actions
+
+- Jouer, prendre et rejouer : actions principales pleines.
+- Passer, agrandir la main, consulter un bilan ou revenir : actions secondaires bordées.
+- Nouvelle partie : action secondaire qui conserve sa confirmation existante.
+- Pendant le jeu, la main et l’état du tour gardent leur place ; l’accès à la main agrandie précède les détails du contrat.
+
+Le style d’une enchère n’est pas un conseil stratégique. Il ne sélectionne pas une couleur et ne change ni l’ordre des actions fourni par le moteur, ni leurs autorisations. Les états désactivés, les messages d’envoi et les erreurs restent explicites.
+
+Les composants communs du jeu sont regroupés dans `AtoutiaActionButton`. Les nouvelles commandes doivent réutiliser ce composant ou documenter un besoin différent. Les écrans existants sont harmonisés par lots pour conserver leurs garanties de fonctionnement.
+
+## Validation et limites
+
+Inspecter les vrais rendus clair et sombre, avec texte augmenté, après les tests de géométrie et de callbacks. Vérifier les cartes séparées des badges, les textes complets, la main fixe, les actions atteignables et les protections pendant un envoi. Une capture synthétique ou un émulateur ne prouve pas la compatibilité de tous les appareils.
+
+Les illustrations originales et de futures animations pourront compléter cette identité lorsqu’un besoin précis le justifiera. Les fichiers livrés devront être locaux, optimisés et cohérents avec la palette. L’application ne dépendra pas d’un service de génération pour jouer. Les premières étapes concernent la hiérarchie des commandes, puis des transitions courtes et lisibles ; les portraits et la personnalité visuelle des PNJ viendront avec leur parcours produit.
