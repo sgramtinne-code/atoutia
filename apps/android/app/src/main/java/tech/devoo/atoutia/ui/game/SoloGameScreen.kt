@@ -70,8 +70,9 @@ internal fun SoloGameScreen(
     BoxWithConstraints(modifier.fillMaxSize().background(SoloPalette.background).safeDrawingPadding()
         .padding(horizontal = 8.dp).testTag("solo-scene")) {
         val handSize = if (maxWidth >= 720.dp && maxHeight >= 330.dp) BeloteCardSize.MEDIUM else BeloteCardSize.SMALL
+        val showWordmark = maxWidth >= 800.dp
         Column(Modifier.fillMaxSize().testTag("game-landscape-layout"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SoloHeader(session, busy, home, canExpand, { expanded = true }, { options = true }, maxWidth >= 800.dp)
+            SoloHeader(session, busy, home, canExpand, { expanded = true }, { options = true }, showWordmark)
             if (completed) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {

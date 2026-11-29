@@ -15,4 +15,3 @@ Ancrages des personnages :
 - **eloise** : Fictional woman about 55 years old, short silver bob haircut, oval face, kind bright eyes, small brass earrings, ivory blouse under a forest-green jacket, relaxed confident smile. She is a friendly teammate with quiet wit.
 - **marcel** : Fictional man about 65 years old, round face, neatly trimmed white beard and moustache, round thin brass spectacles, slightly raised eyebrow, warm terracotta waistcoat over an ivory shirt, mischievous friendly smile.
 - **samir** : Fictional man about 40 years old, warm medium olive skin, short dark curls, subtle stubble, expressive eyebrows, deep teal open-collar shirt, energetic amused grin, friendly and approachable.
-

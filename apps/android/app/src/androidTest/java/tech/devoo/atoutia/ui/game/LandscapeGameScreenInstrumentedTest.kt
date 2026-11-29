@@ -703,6 +703,41 @@ class LandscapeGameScreenInstrumentedTest {
         assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
     }
 
+    @Test fun redesignedSoloResultKeepsAuthoritativeScoresAndReplayReachable() {
+        displayedSession.value = fixture(PlayerActionMode.MATCH_FINISHED)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(640.dp, 320.dp).testTag("test-viewport")) {
+                        val session = requireNotNull(displayedSession.value)
+                        GameScreen(GameViewState(session.revision, session.player, session.document), local = true,
+                            onReplay = { replays++ }, onHome = { homes++ }, onHistory = { histories++ })
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("player-hand").assertDoesNotExist()
+        compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
+        for (winner in MatchTeam.entries) {
+            compose.runOnIdle {
+                val session = requireNotNull(displayedSession.value)
+                val snapshot = session.document.snapshot
+                displayedSession.value = session.copy(document = session.document.copy(snapshot = snapshot.copy(
+                    match = snapshot.match.copy(publicMatch = snapshot.match.publicMatch.copy(
+                        score = snapshot.match.publicMatch.score.copy(winner = winner, scores = TeamPointsSnapshot(1042, 837)))))))
+            }
+            compose.onNodeWithTag("match-result-title").assertTextEquals(if (winner == MatchTeam.TEAM_0) "Victoire !" else "Défaite")
+            compose.onNodeWithTag("hud-own-score", useUnmergedTree = true).assertTextEquals("1042")
+            compose.onNodeWithTag("hud-opponent-score", useUnmergedTree = true).assertTextEquals("837")
+            compose.onNodeWithTag("match-replay").assertIsDisplayed().performClick()
+        }
+        captureResult("solo-redesign-result.png")
+        compose.onNodeWithText("Historique").performScrollTo().performClick()
+        compose.onNodeWithText("Accueil").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(2, replays); assertEquals(1, histories); assertEquals(1, homes) }
+    }
+
     private fun assertSeatTextInsideItsBadge() {
         val table = compose.onNodeWithTag("belote-table").getUnclippedBoundsInRoot()
         val seats = PlayerPosition.entries.map { seat ->
