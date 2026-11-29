@@ -125,16 +125,16 @@ private fun CardSuit.toSymbol():
         this
     ) {
         CardSuit.CLUBS ->
-            "♣"
+            "♣\uFE0E"
 
         CardSuit.DIAMONDS ->
-            "♦"
+            "♦\uFE0E"
 
         CardSuit.HEARTS ->
-            "♥"
+            "♥\uFE0E"
 
         CardSuit.SPADES ->
-            "♠"
+            "♠\uFE0E"
     }
 
 private fun CardSuit.toDisplayName():

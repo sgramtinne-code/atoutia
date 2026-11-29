@@ -90,7 +90,7 @@ class LandscapeGameScreenInstrumentedTest {
         compose.onNodeWithTag("hud-own-score", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("82")
         compose.onNodeWithTag("hud-opponent-score", useUnmergedTree = true).assertIsDisplayed().assertTextEquals("80")
         compose.onNodeWithText("Objectif : 1000").assertIsDisplayed()
-        compose.onNodeWithText("Atout ♣ trèfle").assertIsDisplayed()
+        compose.onNodeWithText("Atout ♣\uFE0E trèfle").assertIsDisplayed()
         compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed()
     }
 
