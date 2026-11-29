@@ -2,7 +2,6 @@ package tech.devoo.atoutia.ui.game
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -33,21 +33,6 @@ import tech.devoo.atoutia.network.game.GameRealtimePresence
 import tech.devoo.atoutia.network.game.PlayerCard
 import tech.devoo.atoutia.network.game.PublicCurrentTrickSnapshot
 import tech.devoo.atoutia.network.room.PlayerPosition
-
-private val TableGreen =
-    Color(
-        0xFF0E5C3B,
-    )
-
-private val TableGreenDark =
-    Color(
-        0xFF083E29,
-    )
-
-private val TableCream =
-    Color(
-        0xFFF7F1E3,
-    )
 
 @Composable
 fun BeloteTable(
@@ -76,7 +61,7 @@ fun BeloteTable(
                 currentPlayer = currentPlayer,
                 presence = presence,
                 compact = compact,
-                modifier = seatModifier.testTag("table-seat-${player.name}"),
+                modifier = seatModifier.widthIn(max = if (phase == DealPhase.BIDDING) 132.dp else 108.dp).testTag("table-seat-${player.name}"),
             )
         }
 
@@ -84,92 +69,94 @@ fun BeloteTable(
             modifier = Modifier.fillMaxWidth().height(if (compact) 300.dp else 410.dp)
                 .testTag("belote-table"),
             shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
-            color = TableGreen,
-            border = BorderStroke(2.dp, TableGreenDark),
+            color = TablePalette.rail,
+            border = BorderStroke(2.dp, TablePalette.rail),
             shadowElevation = 6.dp,
         ) {
-            val tablePadding = if (compact) 6.dp else 14.dp
-            val tableVerticalPadding = if (compact) 2.dp else tablePadding
-            if (phase == DealPhase.BIDDING) {
-                Box(Modifier.fillMaxSize().padding(horizontal = tablePadding, vertical = tableVerticalPadding)) {
-                    seat(topPlayer, Modifier.align(Alignment.TopCenter))
-                    seat(leftPlayer, Modifier.align(Alignment.CenterStart))
-                    seat(rightPlayer, Modifier.align(Alignment.CenterEnd))
-                    seat(localPlayer, Modifier.align(Alignment.BottomCenter))
-                    BiddingTableStatus(turnUpCard, compact, Modifier.align(Alignment.Center))
-                }
-            } else {
-                val card: @Composable (PlayerPosition) -> Unit = { player ->
-                    PlayedCardSlot(trick.cardPlayedBy(player), player)
-                }
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = tablePadding, vertical = tableVerticalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        seat(leftPlayer, Modifier)
-                        card(leftPlayer)
+            Box(Modifier.fillMaxSize()) {
+                TableFelt(Modifier.matchParentSize())
+                val tablePadding = if (compact) 6.dp else 14.dp
+                val tableVerticalPadding = if (compact) 2.dp else tablePadding
+                if (phase == DealPhase.BIDDING) {
+                    Box(Modifier.fillMaxSize().padding(horizontal = tablePadding, vertical = tableVerticalPadding)) {
+                        seat(topPlayer, Modifier.align(Alignment.TopCenter))
+                        seat(leftPlayer, Modifier.align(Alignment.CenterStart))
+                        seat(rightPlayer, Modifier.align(Alignment.CenterEnd))
+                        seat(localPlayer, Modifier.align(Alignment.BottomCenter))
+                        BiddingTableStatus(turnUpCard, compact, Modifier.align(Alignment.Center))
                     }
-
-                    Column(
-                        modifier = Modifier.weight(1.55f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                } else {
+                    val card: @Composable (PlayerPosition) -> Unit = { player ->
+                        PlayedCardSlot(trick.cardPlayedBy(player), player)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = tablePadding, vertical = tableVerticalPadding),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Column(
+                            modifier = Modifier.weight(1.12f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            seat(topPlayer, Modifier.weight(1f, fill = false))
-                            card(topPlayer)
+                            seat(leftPlayer, Modifier)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                card(leftPlayer)
+                                TrickStatus(trick?.plays?.size ?: 0)
+                            }
                         }
 
                         Column(
-                            modifier = Modifier.testTag("table-trick-status"),
+                            modifier = Modifier.weight(1.88f),
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (phase == DealPhase.FINISHED && !compact) {
-                                Text(
-                                    "Donne terminée",
-                                    color = TableCream,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                seat(topPlayer, Modifier.weight(1f))
+                                card(topPlayer)
                             }
-                            Text(
-                                "Pli · ${trick?.plays?.size ?: 0}/4",
-                                color = TableCream,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                            )
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                seat(localPlayer, Modifier.weight(1f))
+                                card(localPlayer)
+                            }
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            seat(localPlayer, Modifier.weight(1f, fill = false))
-                            card(localPlayer)
+                            seat(rightPlayer, Modifier)
+                            card(rightPlayer)
                         }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        seat(rightPlayer, Modifier)
-                        card(rightPlayer)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TrickStatus(playedCards: Int) {
+    Surface(
+        modifier = Modifier.width(32.dp).testTag("table-trick-status"),
+        shape = RoundedCornerShape(10.dp),
+        color = TablePalette.seat,
+        contentColor = TablePalette.paper,
+    ) {
+        Text(
+            "Pli · $playedCards/4",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -285,9 +272,9 @@ private fun PlayerSeatBadge(
             if (
                 isCurrentPlayer
             ) {
-                TableCream
+                TablePalette.paper
             } else {
-                TableGreenDark.copy(
+                TablePalette.seat.copy(
                     alpha =
                         0.88f,
                 )
@@ -297,9 +284,7 @@ private fun PlayerSeatBadge(
             if (
                 isCurrentPlayer
             ) {
-                Color(
-                    0xFF1B1B1F,
-                )
+                TablePalette.ink
             } else {
                 Color.White
             },
@@ -313,9 +298,7 @@ private fun PlayerSeatBadge(
                         2.dp,
 
                     color =
-                        MaterialTheme
-                            .colorScheme
-                            .primary,
+                        TablePalette.piping,
                 )
             } else {
                 BorderStroke(
@@ -346,7 +329,7 @@ private fun PlayerSeatBadge(
                         if (
                             compact
                         ) {
-                            5.dp
+                            4.dp
                         } else {
                             8.dp
                         },
@@ -378,7 +361,7 @@ private fun PlayerSeatBadge(
                         "Adversaire"
                     },
 
-                modifier = Modifier.width(IntrinsicSize.Max).testTag("table-role-${player.name}"),
+                modifier = Modifier.fillMaxWidth().testTag("table-role-${player.name}"),
 
                 style =
                     if (
@@ -410,7 +393,7 @@ private fun PlayerSeatBadge(
                                 " • ",
                         ),
 
-                    modifier = Modifier.testTag("table-markers-${player.name}"),
+                    modifier = Modifier.fillMaxWidth().testTag("table-markers-${player.name}"),
 
                     style =
                         MaterialTheme
@@ -438,6 +421,7 @@ private fun PlayerSeatBadge(
                 Text(
                     text =
                         connectionLabel,
+                    modifier = Modifier.fillMaxWidth().testTag("table-connection-${player.name}"),
 
                     style =
                         MaterialTheme
@@ -474,24 +458,31 @@ private fun PlayedCardSlot(card: PlayerCard?, player: PlayerPosition) {
 
 @Composable
 private fun BiddingTableStatus(turnUpCard: PlayerCard, compact: Boolean, modifier: Modifier) {
+    if (compact) {
+        // In a short table the turned card keeps its full size between the four seats.
+        Box(modifier.testTag("bidding-table-status").semantics { stateDescription = "Carte retournée" }) {
+            BeloteCard(card = turnUpCard, size = BeloteCardSize.SMALL)
+        }
+        return
+    }
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(if (compact) 16.dp else 20.dp),
-        color = TableCream.copy(alpha = 0.96f),
+        modifier = modifier.testTag("bidding-table-status"),
+        shape = RoundedCornerShape(20.dp),
+        color = TablePalette.paper.copy(alpha = 0.96f),
         contentColor = Color(0xFF1B1B1F),
         shadowElevation = 3.dp,
     ) {
         Column(
             modifier = Modifier.padding(
-                horizontal = if (compact) 10.dp else 14.dp,
-                vertical = if (compact) 6.dp else 10.dp,
+                horizontal = 14.dp,
+                vertical = 10.dp,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 "Enchères",
-                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
             Text("Carte retournée", style = MaterialTheme.typography.labelSmall)

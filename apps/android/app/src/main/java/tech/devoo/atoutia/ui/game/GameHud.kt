@@ -125,16 +125,16 @@ private fun CardSuit.toSymbol():
         this
     ) {
         CardSuit.CLUBS ->
-            "♣"
+            "♣\uFE0E"
 
         CardSuit.DIAMONDS ->
-            "♦"
+            "♦\uFE0E"
 
         CardSuit.HEARTS ->
-            "♥"
+            "♥\uFE0E"
 
         CardSuit.SPADES ->
-            "♠"
+            "♠\uFE0E"
     }
 
 private fun CardSuit.toDisplayName():
@@ -155,6 +155,7 @@ private fun CardSuit.toDisplayName():
             "pique"
     }
 
+@Composable
 private fun CardSuit.toSuitColor():
     Color =
     when (
@@ -163,17 +164,10 @@ private fun CardSuit.toSuitColor():
         CardSuit.HEARTS,
         CardSuit.DIAMONDS,
         ->
-            Color(
-                0xFFB3261E,
-            )
+            MaterialTheme.colorScheme.error
 
         CardSuit.CLUBS,
         CardSuit.SPADES,
         ->
-            MaterialThemeColorBlack
+            MaterialTheme.colorScheme.onSurface
     }
-
-private val MaterialThemeColorBlack =
-    Color(
-        0xFF1B1B1F,
-    )
