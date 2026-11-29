@@ -1,5 +1,16 @@
 # ATOUTIA — bilan global, exigences et feuille de route
 
+## Finition du tapis et des places — lot visuel
+
+Branche `feat/table-visual-polish` depuis le main `81dc05e` ([PR nº 60 intégrée](https://github.com/sgramtinne-code/atoutia/pull/60)). Son socle est confirmé par les trois CI de main : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830821), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830791), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46264830795) : 612 moteur, 643 backend, 27 offline, 270 JVM, 75 instrumentés.
+
+Le nouveau lot Android dessine un tapis vert éclairé, un léger tissage et un filet doré en vecteurs locaux. Le joueur courant conserve le texte « À jouer », avec un badge crème et un contour doré. Les textes des places utilisent la largeur allouée et les marqueurs peuvent passer sur plusieurs lignes. La colonne centrale laisse davantage de place aux badges. Les cartes restent à leur taille et la main garde sa zone fixe. Sur une table d’enchères compacte, la carte retournée reste seule au centre pour libérer les quatre places ; son rôle est conservé pour l’accessibilité et les choix d’enchère restent dans leur panneau.
+
+Aucun changement des règles, points, PNJ, bundle du moteur, sauvegardes, services réseau ou paramètres d’activation online. Les décorations ne sont pas interactives et n’exposent aucune donnée de jeu. Deux tests paysage ajoutés vérifient les quatre places, les marqueurs cumulés et présences à texte 1,3, l’absence de chevauchement et la main fixe, en clair/sombre pour le jeu. La CI attend 25 tests paysage, 77 instrumentés et 28 captures synthétiques. Les assertions des anciennes suites restent conservées.
+
+Les résultats exacts du dernier SHA, l’inspection visuelle et la fusion sont à vérifier dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Ftable-visual-polish). Pas de SDK Android local assistant : les contrôles Android viennent de GitHub. Le contrôle appareil utile après livraison sera une reprise solo, quelques plis et l’ouverture de la main agrandie, sans backend ni match complet. Aucune donnée ou observation privée d’essai n’est publiée. Prochaine priorité : hiérarchie des commandes solo, puis transitions lisibles.
+
+
 ## Cap prioritaire — V1 solo hors ligne (29 novembre 2026)
 
 La première version Google Play se concentre sur **le solo complet et la qualité visuelle**, sans compte ni backend. Le développement multijoueur et backend est suspendu ; le code est conservé pour une mise à jour ultérieure selon la demande et les moyens disponibles. Cette décision remplace les anciennes priorités multijoueurs ci-dessous. OVH, publication et entraînement GPU restent en pause.

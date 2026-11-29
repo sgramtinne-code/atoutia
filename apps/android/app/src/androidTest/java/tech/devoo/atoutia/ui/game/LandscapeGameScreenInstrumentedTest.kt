@@ -55,6 +55,7 @@ import tech.devoo.atoutia.ui.theme.AtoutiaTheme
 @RunWith(AndroidJUnit4::class)
 class LandscapeGameScreenInstrumentedTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val tableDarkTheme = mutableStateOf(false)
     private val submitted = mutableStateOf<GamePlayCardUiState>(GamePlayCardUiState.Idle)
     private val selected = mutableListOf<PlayerCard>()
     private val bids = mutableListOf<BiddingActionSnapshot>()
@@ -417,6 +418,89 @@ class LandscapeGameScreenInstrumentedTest {
         assertPlayedCardsUnobstructed(plays)
         compose.onNodeWithText("Pli · 4/4").assertIsDisplayed()
         compose.onNodeWithTag("match-result-title").assertIsDisplayed().assertTextEquals("Victoire !")
+    }
+
+
+    @Test fun feltTableKeepsFullSeatMarkersAndPresenceReadableInBothThemes() {
+        val initial = fixture()
+        val presence = reconnectingPresence(initial)
+        show(initial, fontScale = 1.3f, presence = presence)
+        val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        for (dark in listOf(false, true)) {
+            compose.runOnIdle { tableDarkTheme.value = dark }
+            for (viewer in PlayerPosition.entries) {
+                val plays = PlayerPosition.entries.filter { it != viewer }.mapIndexed { index, seat ->
+                    PlayedCardSnapshot(seat, PlayerCard(CardSuit.SPADES, listOf(CardRank.SEVEN, CardRank.EIGHT, CardRank.NINE)[index]))
+                }
+                val viewed = forViewer(initial, viewer, null)
+                val snapshot = viewed.document.snapshot
+                val publicMatch = snapshot.match.publicMatch
+                compose.runOnIdle {
+                    displayedSession.value = viewed.copy(document = viewed.document.copy(snapshot = snapshot.copy(
+                        match = snapshot.match.copy(publicMatch = publicMatch.copy(
+                            dealer = viewer, taker = viewer,
+                            currentTrick = PublicCurrentTrickSnapshot(viewer, plays),
+                        )),
+                    )))
+                }
+                assertPlayedCardsUnobstructed(plays)
+                assertSeatTextInsideItsBadge()
+                assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+                if (viewer == PlayerPosition.PLAYER_0) captureResult(if (dark) "table-felt-dark.png" else "table-felt-light.png")
+            }
+        }
+        compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+    }
+
+    @Test fun compactBiddingTableKeepsTurnedCardSeparateFromEverySeatAtLargeText() {
+        val initial = fixture(PlayerActionMode.BID)
+        show(initial, fontScale = 1.3f)
+        val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        for (viewer in PlayerPosition.entries) {
+            val viewed = forViewer(initial, viewer, null)
+            val snapshot = viewed.document.snapshot
+            compose.runOnIdle {
+                displayedSession.value = viewed.copy(document = viewed.document.copy(snapshot = snapshot.copy(
+                    match = snapshot.match.copy(publicMatch = snapshot.match.publicMatch.copy(dealer = viewer, biddingPlayer = viewer)),
+                )))
+            }
+            assertSeatTextInsideItsBadge()
+            val card = compose.onNodeWithTag("bidding-table-status", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(card.right - card.left >= 53.dp && card.bottom - card.top >= 75.dp)
+            for (seat in PlayerPosition.entries) {
+                val bounds = compose.onNodeWithTag("table-seat-${seat.name}", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                assertTrue("Turned card overlaps a seat: $card / $bounds", card.isDisjointFrom(bounds))
+            }
+            assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+            assertHandVisible(initial)
+            if (viewer == PlayerPosition.PLAYER_0) captureResult("table-bidding.png")
+        }
+        compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+    }
+
+    private fun assertSeatTextInsideItsBadge() {
+        val table = compose.onNodeWithTag("belote-table").getUnclippedBoundsInRoot()
+        val seats = PlayerPosition.entries.map { seat ->
+            val badge = compose.onNodeWithTag("table-seat-${seat.name}", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("Seat outside table: $badge / $table", badge.left >= table.left && badge.right <= table.right && badge.top >= table.top && badge.bottom <= table.bottom)
+            for (prefix in listOf("table-role", "table-markers", "table-connection")) {
+                val tag = "$prefix-${seat.name}"
+                if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) continue
+                val node = compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertTrue("Seat text must be complete: $tag / $layout", !layout.didOverflowHeight &&
+                    layout.getLineEnd(layout.lineCount - 1) == layout.layoutInput.text.length &&
+                    (0 until layout.lineCount).all { !layout.isLineEllipsized(it) && layout.getLineLeft(it) >= -0.5f && layout.getLineRight(it) <= layout.size.width + 0.5f })
+                val bounds = node.getUnclippedBoundsInRoot()
+                assertTrue("Text outside its badge: $tag / $bounds / $badge", bounds.left >= badge.left && bounds.right <= badge.right && bounds.top >= badge.top && bounds.bottom <= badge.bottom)
+            }
+            badge
+        }
+        seats.forEachIndexed { index, seat ->
+            for (other in seats.drop(index + 1)) assertTrue("Seats overlap: $seat / $other", seat.isDisjointFrom(other))
+        }
     }
 
     private fun withTrick(session: PlayerGameSession, plays: List<PlayedCardSnapshot>): PlayerGameSession {
@@ -793,7 +877,7 @@ class LandscapeGameScreenInstrumentedTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                AtoutiaTheme {
+                AtoutiaTheme(darkTheme = tableDarkTheme.value) {
                     Box(Modifier.requiredSize(640.dp, 320.dp).testTag("test-viewport")) {
                         GameScreen(
                             session = requireNotNull(displayedSession.value),
