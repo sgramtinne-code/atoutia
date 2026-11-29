@@ -560,7 +560,8 @@ class LandscapeGameScreenInstrumentedTest {
     }
 
     @Test fun soloBidIsFullyVisibleBeforeScrollAndPassKeepsTheHandFixed() {
-        val session = fixture(PlayerActionMode.BID)
+        val session = withSummary(fixture(PlayerActionMode.BID), PublicDealSummary(1, DealSummaryStatus.CONTRACT_MADE,
+            PlayerPosition.PLAYER_2, CardSuit.SPADES, TeamPointsSnapshot(100, 62), TeamPointsSnapshot(100, 62), null, null, 0, 0))
         val bidsState = mutableStateOf<GameBiddingUiState>(GameBiddingUiState.Idle)
         compose.setContent {
             val density = LocalDensity.current
