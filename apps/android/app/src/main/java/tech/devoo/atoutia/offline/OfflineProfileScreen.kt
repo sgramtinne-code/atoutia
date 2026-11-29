@@ -48,7 +48,7 @@ private fun ProfileStage(statistics: OfflineStatistics, profile: SoloProfile) {
             lineHeight = 24.sp, fontWeight = FontWeight.Bold)
         Text("${statistics.completed} ${if (statistics.completed > 1) "parties terminées" else "partie terminée"}",
             color = Club.muted, fontSize = 16.sp, lineHeight = 22.sp)
-        LinearProgressIndicator(progress = { profile.stageFraction }, modifier = Modifier.fillMaxWidth().testTag("solo-stage-progress"), color = Club.gold)
+        LinearProgressIndicator(progress = { profile.stageFraction }, modifier = Modifier.fillMaxWidth().testTag("solo-stage-progress"), color = Club.gold, trackColor = Club.muted.copy(alpha = 0.22f))
         val next = profile.nextStage
         if (next == null) ClubReadingNote("Tous les paliers sont atteints. Le compteur continue !")
         else {
@@ -71,7 +71,7 @@ private fun ProfileObjectives(profile: SoloProfile) {
                 Text(objective.title, color = Club.cream, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
                 Text(if (objective.reached) "Accompli · ${objective.displayed}/${objective.target}" else "En cours · ${objective.displayed}/${objective.target}",
                     color = if (objective.reached) Club.gold else Club.muted, fontSize = 14.sp, lineHeight = 20.sp)
-                LinearProgressIndicator(progress = { objective.fraction }, modifier = Modifier.fillMaxWidth(), color = Club.gold)
+                LinearProgressIndicator(progress = { objective.fraction }, modifier = Modifier.fillMaxWidth(), color = Club.gold, trackColor = Club.muted.copy(alpha = 0.22f))
             }
         }
     }
