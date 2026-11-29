@@ -9,6 +9,9 @@ import androidx.compose.ui.test.captureToImage
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -527,6 +530,93 @@ class LandscapeGameScreenInstrumentedTest {
                 if (suit == CardSuit.CLUBS) captureResult(if (night) "table-solo-dark.png" else "table-solo-light.png")
             }
         }
+        compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+    }
+
+
+    @Test fun bidActionsKeepTheirOrderAndLargeTargetsInBothThemesAndBlockDisabledTaps() {
+        val player = PlayerPosition.PLAYER_0
+        val actions = listOf(
+            BiddingActionSnapshot.Pass(player),
+            BiddingActionSnapshot.Take(player, CardSuit.DIAMONDS),
+            BiddingActionSnapshot.Take(player, CardSuit.HEARTS),
+            BiddingActionSnapshot.Take(player, CardSuit.SPADES),
+        )
+        val tags = listOf("bidding-pass", "bidding-take-DIAMONDS", "bidding-take-HEARTS", "bidding-take-SPADES")
+        val enabled = mutableStateOf(true)
+        val state = mutableStateOf<GameBiddingUiState>(GameBiddingUiState.Idle)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme(darkTheme = tableDarkTheme.value) {
+                    Box(Modifier.requiredSize(360.dp, 320.dp).testTag("test-viewport")) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Box(Modifier.padding(16.dp)) {
+                                BiddingPanel(actions, state.value, enabled.value) { bids.add(it) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (dark in listOf(false, true)) {
+            compose.runOnIdle { tableDarkTheme.value = dark }
+            val viewport = compose.onNodeWithTag("test-viewport").getUnclippedBoundsInRoot()
+            val bounds = tags.map { tag ->
+                compose.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot().also {
+                    assertTrue("Action target must be at least 48 dp: $tag / $it", it.right - it.left >= 48.dp && it.bottom - it.top >= 48.dp)
+                    assertTrue("Action outside viewport: $tag / $it", it.left >= viewport.left && it.right <= viewport.right && it.top >= viewport.top && it.bottom <= viewport.bottom)
+                }
+            }
+            bounds.zipWithNext().forEach { (first, next) -> assertTrue("Engine action order must be preserved", first.bottom <= next.top) }
+            captureResult(if (dark) "actions-bid-dark.png" else "actions-bid-light.png")
+            tags.forEach { compose.onNodeWithTag(it).performClick() }
+        }
+        compose.runOnIdle {
+            assertEquals(actions + actions, bids)
+            enabled.value = false
+            state.value = GameBiddingUiState.Submitting
+        }
+        tags.forEach { compose.onNodeWithTag(it).assertIsNotEnabled().performTouchInput { click() } }
+        compose.onNodeWithText("Validation de l’enchère…").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(actions + actions, bids); assertTrue(selected.isEmpty()) }
+    }
+
+    @Test fun soloHandAccessComesBeforeDetailsAndKeepsTheHandFixed() {
+        displayedSession.value = fixture()
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(640.dp, 360.dp).testTag("test-viewport")) {
+                        val session = requireNotNull(displayedSession.value)
+                        GameScreen(session = GameViewState(session.revision, session.player, session.document), local = true,
+                            playCardState = submitted.value, onReturnToHome = {}, onPlayCard = { selected.add(it) },
+                            onBiddingAction = { bids.add(it) })
+                    }
+                }
+            }
+        }
+        val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+        val controls = compose.onNodeWithTag("game-secondary-controls").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithTag("expand-player-hand").assertIsDisplayed()
+        val bounds = button.getUnclippedBoundsInRoot()
+        assertTrue("Hand access must be fully visible before any scroll: $bounds / $controls", bounds.top >= controls.top && bounds.bottom <= controls.bottom)
+        assertTrue(bounds.bottom - bounds.top >= 48.dp)
+        captureResult("solo-actions-first.png")
+        button.performClick()
+        compose.onNodeWithTag("expanded-hand").assertIsDisplayed()
+        compose.onNodeWithTag("expanded-hand-close").assertIsDisplayed().performClick()
+        assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+        compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed()
+        assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+        compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
+        compose.onNodeWithTag("expand-player-hand").performScrollTo().assertIsNotEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("expanded-hand").assertDoesNotExist()
+        compose.runOnIdle { submitted.value = GamePlayCardUiState.Idle; displayedSession.value = fixture(PlayerActionMode.BID) }
+        compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
+        compose.runOnIdle { displayedSession.value = fixture(PlayerActionMode.MATCH_FINISHED) }
+        compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
         compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
     }
 

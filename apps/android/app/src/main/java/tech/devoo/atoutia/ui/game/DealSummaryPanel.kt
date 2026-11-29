@@ -4,13 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,10 +35,8 @@ import tech.devoo.atoutia.network.room.PlayerPosition
 @Composable
 internal fun DealSummaryButton(localPlayer: PlayerPosition, summary: PublicDealSummary) {
     var open by remember(localPlayer, summary) { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open-deal-summary")) {
-        Text("Bilan de la donne ${summary.dealNumber}")
-    }
+    AtoutiaActionButton(label = "Bilan de la donne ${summary.dealNumber}", onClick = { open = true },
+        modifier = Modifier.fillMaxWidth().testTag("open-deal-summary"))
     if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("deal-summary-dialog"),
             shape = MaterialTheme.shapes.large) {
@@ -79,8 +76,8 @@ internal fun DealSummaryButton(localPlayer: PlayerPosition, summary: PublicDealS
                     if (summary.status == DealSummaryStatus.ALL_PASSED) Text(
                         "Aucun point attribué. Un éventuel litige reste en attente.", Modifier.fillMaxWidth())
                 }
-                OutlinedButton(onClick = { open = false },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("close-deal-summary")) { Text("Fermer") }
+                AtoutiaActionButton(label = "Fermer", onClick = { open = false },
+                    modifier = Modifier.fillMaxWidth().testTag("close-deal-summary"))
             }
         }
     }
