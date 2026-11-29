@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { createMatchMachine, createPlayerClientSnapshotDocument, CURRENT_MATCH_RULES_VERSION } from "@atoutia/belote-engine";
+import { createMatchMachine, createPlayerClientSnapshotDocument, CURRENT_MATCH_RULES_VERSION, withDealSummary } from "@atoutia/belote-engine";
 import { OfflineGame, chooseOfflineBot } from "../src/index.js";
 
 function humanCommand(frame: ReturnType<OfflineGame["frame"]>) {
@@ -25,9 +25,26 @@ function finish(game: OfflineGame): ReturnType<OfflineGame["frame"]> {
 }
 
 describe("shared-engine offline game", () => {
+  it("restores the previous deal summary from an active save without changing the save format", () => {
+    const game = OfflineGame.start(37);
+    for (let step = 0; step < 40 && game.frame().document.snapshot.match.public.dealNumber === 1; step++) {
+      const frame = game.frame();
+      if (frame.document.snapshot.actions.mode === "WAIT") game.stepBot(frame.revision);
+      else game.human(humanCommand(frame), frame.revision);
+    }
+    const frame = game.frame();
+    expect(frame.document.snapshot.match.public.dealNumber).toBe(2);
+    expect(frame.document.snapshot.match.public.lastDealSummary?.dealNumber).toBe(1);
+    expect(JSON.parse(frame.save).formatVersion).toBe(1);
+    expect(JSON.parse(frame.save).replay).not.toHaveProperty("lastDealSummary");
+    expect(OfflineGame.restore(frame.save).frame()).toEqual(frame);
+  });
   it("starts a private human snapshot identical to the original engine", () => {
     const frame = OfflineGame.start(37).frame();
-    expect(frame.document).toEqual(createPlayerClientSnapshotDocument(createMatchMachine({ baseSeed: 37, firstDealer: "PLAYER_3", targetScore: 1000 }), "PLAYER_0"));
+    const initial = createMatchMachine({ baseSeed: 37, firstDealer: "PLAYER_3", targetScore: 1000 });
+    const document = createPlayerClientSnapshotDocument(initial, "PLAYER_0");
+    expect(frame.document).toEqual({ ...document, snapshot: withDealSummary(document.snapshot, initial) });
+    expect(frame.document.snapshot.match.public.lastDealSummary).toBeNull();
     expect(frame.document.snapshot.actions.mode).toBe("BID");
     expect(frame.revision).toBe(0);
     expect(frame.document.snapshot.match.hand).toHaveLength(5);

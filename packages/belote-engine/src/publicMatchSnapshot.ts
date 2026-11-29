@@ -1,4 +1,5 @@
 import type { Suit } from "./cards.js";
+import type { PublicDealSummary } from "./publicDealSummary.js";
 import type {
   DealPhase,
 } from "./dealMachine.js";
@@ -29,6 +30,7 @@ export interface PublicCurrentTrickSnapshot {
 }
 
 export interface PublicMatchSnapshot {
+  readonly lastDealSummary?: PublicDealSummary | null;
   readonly dealNumber: number;
   readonly dealer: PlayerPosition;
   readonly phase: DealPhase;

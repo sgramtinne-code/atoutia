@@ -28,6 +28,7 @@ import type {
   PublicMatchSnapshot,
 } from "./publicMatchSnapshot.js";
 import { BELOTE_ENGINE_VERSION } from "./version.js";
+import { parsePublicDealSummary } from "./publicDealSummary.js";
 
 function isRecord(
   value: unknown,
@@ -308,6 +309,7 @@ function validatePublicSnapshot(
 
   return Object.freeze({
     dealNumber: value.dealNumber,
+    ...(Object.hasOwn(value, "lastDealSummary") ? { lastDealSummary: value.lastDealSummary === null ? null : parsePublicDealSummary(value.lastDealSummary) } : {}),
     dealer: value.dealer,
     phase: value.phase,
 

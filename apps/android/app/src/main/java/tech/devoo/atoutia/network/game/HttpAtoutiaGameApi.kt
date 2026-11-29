@@ -203,6 +203,8 @@ class HttpAtoutiaGameApi(
             connection.useCaches =
                 false
 
+            connection.setRequestProperty("X-Atoutia-Deal-Summary", "1")
+
             connection.setRequestProperty(
                 "Accept",
                 "application/json",

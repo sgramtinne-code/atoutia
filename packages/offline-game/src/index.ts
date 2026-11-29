@@ -4,7 +4,7 @@ import {
   createPlayerClientSnapshot, getCardPoints, parsePlayerCommandDocument,
   replayMatchDocument, parseMatchReplayDocument, BELOTE_ENGINE_VERSION,
   type MatchMachineState, type PlayerClientSnapshot, type PlayerCommand,
-  type PlayerPosition,
+  type PlayerPosition, withDealSummary,
 } from "@atoutia/belote-engine";
 import { chooseStyledOfflineBot, isOfflineBotPolicy, type OfflineBotPolicy } from "./botPolicies.js";
 export { OFFLINE_BOT_POLICIES, type OfflineBotPolicy } from "./botPolicies.js";
@@ -91,9 +91,10 @@ export class OfflineGame {
   }
 
   frame() {
+    const document = createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER);
     return {
       revision: this.state.history.length,
-      document: createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER),
+      document: { ...document, snapshot: withDealSummary(document.snapshot, this.state) },
       save: JSON.stringify({ formatVersion: OFFLINE_SAVE_VERSION, botPolicy: this.botPolicy, replay: createMatchReplayDocument(this.state) }),
     };
   }

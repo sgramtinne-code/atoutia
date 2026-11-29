@@ -36,7 +36,8 @@
                 }
               }
             ]
-          }
+          },
+          "lastDealSummary": null
         },
         "player": "PLAYER_0",
         "hand": [

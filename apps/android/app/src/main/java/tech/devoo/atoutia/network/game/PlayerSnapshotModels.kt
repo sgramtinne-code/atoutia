@@ -107,6 +107,23 @@ data class PublicMatchSnapshot(
 
     val currentTrick:
         PublicCurrentTrickSnapshot?,
+
+    val lastDealSummary: PublicDealSummary? = null,
+)
+
+enum class DealSummaryStatus { CONTRACT_MADE, CONTRACT_FAILED, LITIGE, ALL_PASSED }
+
+data class PublicDealSummary(
+    val dealNumber: Int,
+    val status: DealSummaryStatus,
+    val taker: PlayerPosition?,
+    val trumpSuit: CardSuit?,
+    val comparisonPoints: TeamPointsSnapshot,
+    val awardedPoints: TeamPointsSnapshot,
+    val beloteTeam: MatchTeam?,
+    val capotTeam: MatchTeam?,
+    val carriedLitigePoints: Int,
+    val pendingLitigePoints: Int,
 )
 
 data class PlayerMatchSnapshot(

@@ -270,6 +270,93 @@ class LandscapeGameScreenInstrumentedTest {
                 bounds.top >= viewport.top && bounds.bottom <= viewport.bottom)
     }
 
+    @Test fun lastDealDialogShowsAuthoritativePointsForEverySeatAndOutcome() {
+        val initial = fixture()
+        show(initial, fontScale = 1.3f)
+        compose.onNodeWithTag("open-deal-summary").assertDoesNotExist()
+        for (status in DealSummaryStatus.entries) for (player in PlayerPosition.entries) {
+            val points = when (status) {
+                DealSummaryStatus.CONTRACT_MADE -> TeamPointsSnapshot(100, 62)
+                DealSummaryStatus.CONTRACT_FAILED -> TeamPointsSnapshot(0, 162)
+                DealSummaryStatus.LITIGE -> TeamPointsSnapshot(0, 81)
+                DealSummaryStatus.ALL_PASSED -> TeamPointsSnapshot(0, 0)
+            }
+            val passed = status == DealSummaryStatus.ALL_PASSED
+            val summary = PublicDealSummary(1, status, if (passed) null else PlayerPosition.PLAYER_2,
+                if (passed) null else CardSuit.SPADES, TeamPointsSnapshot(81, 81), points, null, null, 0,
+                if (status == DealSummaryStatus.LITIGE || passed) 81 else 0)
+            val viewer = forViewer(initial, player, null)
+            compose.runOnIdle { displayedSession.value = withSummary(viewer, summary) }
+            val handBefore = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+            compose.onNodeWithTag("open-deal-summary").performScrollTo().performClick()
+            compose.onNodeWithTag("deal-summary-dialog").assertIsDisplayed()
+            val own0 = player == PlayerPosition.PLAYER_0 || player == PlayerPosition.PLAYER_2
+            val expected = when (status) {
+                DealSummaryStatus.CONTRACT_MADE -> if (own0) "Votre équipe réussit le contrat" else "Les adversaires réussissent le contrat"
+                DealSummaryStatus.CONTRACT_FAILED -> if (own0) "Votre équipe chute" else "Les adversaires chutent"
+                DealSummaryStatus.LITIGE -> "Litige : égalité"
+                DealSummaryStatus.ALL_PASSED -> "Tout le monde a passé"
+            }
+            compose.onNodeWithTag("deal-summary-outcome").assertIsDisplayed().assertTextEquals(expected)
+            compose.onNodeWithTag("deal-awarded-own").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Votre équipe : +${if (own0) points.team0 else points.team1}")
+            compose.onNodeWithTag("deal-awarded-opponent").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Adversaires : +${if (own0) points.team1 else points.team0}")
+            if (status == DealSummaryStatus.LITIGE || passed) compose.onNodeWithTag("deal-pending-litige")
+                .performScrollTo().assertIsDisplayed().assertTextEquals("Litige en attente : 81 points.")
+            val close = compose.onNodeWithTag("close-deal-summary").assertIsDisplayed().getUnclippedBoundsInRoot()
+            val dialog = compose.onNodeWithTag("deal-summary-dialog").getUnclippedBoundsInRoot()
+            assertTrue("Close must remain fully inside dialog", close.top >= dialog.top && close.bottom <= dialog.bottom && close.bottom - close.top >= 48.dp)
+            if (player == PlayerPosition.PLAYER_0 && status != DealSummaryStatus.CONTRACT_FAILED) {
+                compose.onNodeWithTag("deal-summary-outcome").performScrollTo()
+                val name = when (status) { DealSummaryStatus.CONTRACT_MADE -> "deal-made.png"; DealSummaryStatus.LITIGE -> "deal-litige.png"; else -> "deal-passed.png" }
+                val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+                val bitmap = compose.onNodeWithTag("deal-summary-dialog").captureToImage().asAndroidBitmap()
+                File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            }
+            compose.onNodeWithTag("close-deal-summary").performClick()
+            compose.onNodeWithTag("deal-summary-dialog").assertDoesNotExist()
+            assertEquals(handBefore, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+            compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
+        }
+    }
+
+    @Test fun lastDealDialogKeepsCapotBeloteAndLitigeCarryReadableAndResetsWhenTheSummaryChanges() {
+        val summary = PublicDealSummary(1, DealSummaryStatus.CONTRACT_MADE, PlayerPosition.PLAYER_2, CardSuit.CLUBS,
+            TeamPointsSnapshot(272, 0), TeamPointsSnapshot(353, 0), MatchTeam.TEAM_0, MatchTeam.TEAM_0, 81, 0)
+        val session = withSummary(fixture(), summary)
+        show(session, fontScale = 1.3f)
+        compose.onNodeWithTag("open-deal-summary").performScrollTo().performClick()
+        compose.onNodeWithText("Belote : votre équipe (+20)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Capot : votre équipe").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ancien litige attribué : 81 points, inclus dans l’ajout au score.")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("deal-awarded-own").performScrollTo().assertTextEquals("Votre équipe : +353")
+        compose.runOnIdle { displayedSession.value = withSummary(session, summary.copy(dealNumber = 2)) }
+        compose.onNodeWithTag("deal-summary-dialog").assertDoesNotExist()
+        compose.onNodeWithText("Bilan de la donne 2").performScrollTo().assertIsDisplayed()
+        assertHandVisible(session)
+    }
+
+    @Test fun forfeitDoesNotOfferACachedDealAsItsFinalResult() {
+        val summary = PublicDealSummary(1, DealSummaryStatus.CONTRACT_MADE, PlayerPosition.PLAYER_2, CardSuit.CLUBS,
+            TeamPointsSnapshot(100, 62), TeamPointsSnapshot(100, 62), null, null, 0, 0)
+        val active = withSummary(fixture(), summary)
+        val adjudication = GameRealtimeAdjudicationEvent(active.sessionId,
+            GameRealtimeAdjudication.Forfeit(PlayerPosition.PLAYER_0, MatchTeam.TEAM_0, MatchTeam.TEAM_1, 1000L))
+        show(active, adjudication = adjudication)
+        compose.onNodeWithTag("open-deal-summary").assertDoesNotExist()
+        compose.onNodeWithTag("deal-summary-dialog").assertDoesNotExist()
+        compose.onNodeWithText("Défaite").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun withSummary(session: PlayerGameSession, summary: PublicDealSummary): PlayerGameSession {
+        val snapshot = session.document.snapshot
+        return session.copy(document = session.document.copy(snapshot = snapshot.copy(match = snapshot.match.copy(
+            publicMatch = snapshot.match.publicMatch.copy(dealNumber = summary.dealNumber + 1, lastDealSummary = summary),
+        ))))
+    }
+
     @Test fun largerTextKeepsCardsVisibleAndOnlyLegalIdleCardsSubmit() {
         val session = fixture()
         show(session, fontScale = 1.3f)
