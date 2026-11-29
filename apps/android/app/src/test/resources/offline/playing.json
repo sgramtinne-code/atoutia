@@ -28,7 +28,8 @@
           "currentTrick": {
             "currentPlayer": "PLAYER_0",
             "plays": []
-          }
+          },
+          "lastDealSummary": null
         },
         "player": "PLAYER_0",
         "hand": [

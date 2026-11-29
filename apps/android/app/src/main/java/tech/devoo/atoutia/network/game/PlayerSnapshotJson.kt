@@ -393,7 +393,7 @@ internal object PlayerSnapshotJson {
                 json,
 
             expectedKeys =
-                EXPECTED_PUBLIC_MATCH_KEYS,
+                EXPECTED_PUBLIC_MATCH_KEYS + if (json.has("lastDealSummary")) setOf("lastDealSummary") else emptySet(),
 
             errorMessage =
                 "Atoutia game API returned an unexpected public match document.",
@@ -485,7 +485,30 @@ internal object PlayerSnapshotJson {
 
             currentTrick =
                 currentTrick,
+
+            lastDealSummary = if (!json.has("lastDealSummary") || json.isNull("lastDealSummary")) null
+                else parseDealSummary(json.getJSONObject("lastDealSummary"), requireInt(json, "dealNumber")),
         )
+    }
+
+    private fun parseDealSummary(json: JSONObject, currentDeal: Int): PublicDealSummary {
+        requireExactKeys(json, setOf("dealNumber", "status", "taker", "trumpSuit", "comparisonPoints",
+            "awardedPoints", "beloteTeam", "capotTeam", "carriedLitigePoints", "pendingLitigePoints"), "Invalid deal summary structure.")
+        val number = requireInt(json, "dealNumber")
+        if (number !in 1..currentDeal) throw AtoutiaGameApiException("Invalid deal summary number.")
+        val status = parseEnum(requireString(json, "status"), DealSummaryStatus::valueOf, "Invalid deal summary status.")
+        val taker = parseNullablePlayerPosition(json, "taker")
+        val trump = parseNullableCardSuit(json, "trumpSuit")
+        if (if (status == DealSummaryStatus.ALL_PASSED) taker != null || trump != null else taker == null || trump == null)
+            throw AtoutiaGameApiException("Invalid deal summary contract.")
+        val comparison = parseTeamPoints(json.getJSONObject("comparisonPoints"))
+        val awarded = parseTeamPoints(json.getJSONObject("awardedPoints"))
+        val carried = requireInt(json, "carriedLitigePoints")
+        val pending = requireInt(json, "pendingLitigePoints")
+        if (listOf(comparison.team0, comparison.team1, awarded.team0, awarded.team1, carried, pending).any { it < 0 })
+            throw AtoutiaGameApiException("Invalid deal summary points.")
+        return PublicDealSummary(number, status, taker, trump, comparison, awarded,
+            parseNullableMatchTeam(json, "beloteTeam"), parseNullableMatchTeam(json, "capotTeam"), carried, pending)
     }
 
     private fun parseScore(

@@ -143,12 +143,12 @@ var AtoutiaOffline = (() => {
       if (completedTrick === void 0) {
         throw new Error("Invalid completed trick.");
       }
-      const points = getCompletedTrickPoints(completedTrick, trumpSuit, index === completedTricks.length - 1);
+      const points2 = getCompletedTrickPoints(completedTrick, trumpSuit, index === completedTricks.length - 1);
       const team = getPlayerTeam(completedTrick.winner.player);
       if (team === "TEAM_0") {
-        team0Points += points;
+        team0Points += points2;
       } else {
-        team1Points += points;
+        team1Points += points2;
       }
     }
     return Object.freeze({
@@ -1130,6 +1130,74 @@ var AtoutiaOffline = (() => {
     });
   }
 
+  // packages/belote-engine/dist/publicDealSummary.js
+  var DEAL_SUMMARY_STATUSES = ["CONTRACT_MADE", "CONTRACT_FAILED", "LITIGE", "ALL_PASSED"];
+  function record(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+  function points(value) {
+    if (!record(value) || Object.keys(value).sort().join(",") !== "TEAM_0,TEAM_1")
+      throw new Error("Invalid deal summary points.");
+    for (const number of Object.values(value))
+      if (!Number.isSafeInteger(number) || number < 0 || number > 2147483647)
+        throw new Error("Invalid deal summary points.");
+    return Object.freeze({ TEAM_0: value.TEAM_0, TEAM_1: value.TEAM_1 });
+  }
+  function parsePublicDealSummary(value) {
+    const keys = ["dealNumber", "status", "taker", "trumpSuit", "comparisonPoints", "awardedPoints", "beloteTeam", "capotTeam", "carriedLitigePoints", "pendingLitigePoints"];
+    if (!record(value) || Object.keys(value).sort().join(",") !== keys.sort().join(","))
+      throw new Error("Invalid deal summary structure.");
+    for (const key of ["dealNumber", "carriedLitigePoints", "pendingLitigePoints"]) {
+      const number = value[key];
+      if (!Number.isSafeInteger(number) || number < (key === "dealNumber" ? 1 : 0) || number > 2147483647)
+        throw new Error("Invalid deal summary integer.");
+    }
+    if (!DEAL_SUMMARY_STATUSES.includes(value.status))
+      throw new Error("Invalid deal summary status.");
+    const passed = value.status === "ALL_PASSED";
+    if (passed ? value.taker !== null || value.trumpSuit !== null : !PLAYER_POSITIONS.includes(value.taker) || !SUITS.includes(value.trumpSuit))
+      throw new Error("Invalid deal summary contract.");
+    for (const key of ["beloteTeam", "capotTeam"])
+      if (value[key] !== null && value[key] !== "TEAM_0" && value[key] !== "TEAM_1")
+        throw new Error("Invalid deal summary team.");
+    return Object.freeze({
+      dealNumber: value.dealNumber,
+      status: value.status,
+      taker: value.taker,
+      trumpSuit: value.trumpSuit,
+      comparisonPoints: points(value.comparisonPoints),
+      awardedPoints: points(value.awardedPoints),
+      beloteTeam: value.beloteTeam,
+      capotTeam: value.capotTeam,
+      carriedLitigePoints: value.carriedLitigePoints,
+      pendingLitigePoints: value.pendingLitigePoints
+    });
+  }
+  function createPublicDealSummary(dealNumber, deal, previousPendingPoints) {
+    const resolution = deal.resolution;
+    if (deal.phase !== "FINISHED")
+      throw new Error("Only a finished deal has a summary.");
+    return parsePublicDealSummary({
+      dealNumber,
+      status: resolution?.dealResult.status ?? "ALL_PASSED",
+      taker: deal.taker,
+      trumpSuit: deal.trumpSuit,
+      comparisonPoints: resolution?.dealResult.comparisonPoints ?? { TEAM_0: 0, TEAM_1: 0 },
+      awardedPoints: resolution?.finalAwardedPoints ?? { TEAM_0: 0, TEAM_1: 0 },
+      beloteTeam: resolution?.dealResult.beloteBonus?.team ?? null,
+      capotTeam: resolution?.capot.team ?? null,
+      carriedLitigePoints: resolution === null ? 0 : previousPendingPoints,
+      pendingLitigePoints: deal.litigeState.pendingPoints
+    });
+  }
+  function withDealSummary(snapshot, state) {
+    const lastDealSummary = state.lastDealSummary == null ? null : parsePublicDealSummary(state.lastDealSummary);
+    return Object.freeze({ ...snapshot, match: Object.freeze({
+      ...snapshot.match,
+      public: Object.freeze({ ...snapshot.match.public, lastDealSummary })
+    }) });
+  }
+
   // packages/belote-engine/dist/matchHistory.js
   function createMatchHistory() {
     return Object.freeze([]);
@@ -1235,9 +1303,11 @@ var AtoutiaOffline = (() => {
       score = addDealPointsToMatch(score, finishedDeal.resolution.finalAwardedPoints);
     }
     const litigeState = finishedDeal.litigeState;
+    const lastDealSummary = createPublicDealSummary(state.dealNumber, finishedDeal, state.litigeState.pendingPoints);
     if (score.completed) {
       return Object.freeze({
         ...state,
+        lastDealSummary,
         score,
         litigeState,
         currentDeal: finishedDeal
@@ -1252,6 +1322,7 @@ var AtoutiaOffline = (() => {
     });
     return Object.freeze({
       ...state,
+      lastDealSummary,
       dealNumber,
       dealer,
       score,
@@ -1869,19 +1940,19 @@ var AtoutiaOffline = (() => {
     const cards = [...actions.legalCards];
     const plays = match.public.currentTrick?.plays ?? [];
     const player = actions.player;
-    const points = (card) => getCardPoints(card, trump);
-    const cost = (card) => (card.suit === trump ? 100 : 0) + points(card) * 8 + getCardStrength(card, trump);
+    const points2 = (card) => getCardPoints(card, trump);
+    const cost = (card) => (card.suit === trump ? 100 : 0) + points2(card) * 8 + getCardStrength(card, trump);
     const cheapest = (options) => [...options].sort((a, b) => cost(a) - cost(b))[0];
     const winning = cards.filter((card) => getTrickWinner([...plays, { player, card }], trump).player === player);
     const winner = plays.length ? getTrickWinner(plays, trump).player : null;
     const partnerWinning = winner !== null && getPlayerTeam(winner) === getPlayerTeam(player);
     let chosen;
     if (style === "BOLD") {
-      const attack = (card) => (card.suit === trump ? 100 : 0) + getCardStrength(card, trump) * 12 + points(card);
+      const attack = (card) => (card.suit === trump ? 100 : 0) + getCardStrength(card, trump) * 12 + points2(card);
       chosen = winning.length ? [...winning].sort((a, b) => attack(b) - attack(a))[0] : cheapest(cards);
     } else if (style === "TEAM" && partnerWinning) {
       const gifts = cards.filter((card) => card.suit !== trump && !winning.includes(card));
-      chosen = gifts.sort((a, b) => points(b) - points(a))[0] ?? cheapest(cards);
+      chosen = gifts.sort((a, b) => points2(b) - points2(a))[0] ?? cheapest(cards);
     } else if (!partnerWinning && winning.length && (style === "TEAM" || plays.length === 3)) {
       chosen = cheapest(winning);
     } else chosen = cheapest(cards);
@@ -1966,9 +2037,10 @@ var AtoutiaOffline = (() => {
       this.apply(player, command);
     }
     frame() {
+      const document = createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER);
       return {
         revision: this.state.history.length,
-        document: createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER),
+        document: { ...document, snapshot: withDealSummary(document.snapshot, this.state) },
         save: JSON.stringify({ formatVersion: OFFLINE_SAVE_VERSION, botPolicy: this.botPolicy, replay: createMatchReplayDocument(this.state) })
       };
     }

@@ -11,6 +11,9 @@ import {
   getLiveMatchSeatParticipant,
   isMatchSessionId,
   parseLiveMatchRoomCommandDocument,
+  withDealSummary,
+  type LiveMatchRoomSnapshotDocument,
+  type RevisionedLiveMatchRoom,
   type LiveMatchRoomCommandDocument,
   type PlayerPosition,
 } from "@atoutia/belote-engine";
@@ -1428,6 +1431,11 @@ async function handleStartRoom(
   );
 }
 
+function snapshotForClient(request: IncomingMessage, snapshot: LiveMatchRoomSnapshotDocument, room: RevisionedLiveMatchRoom | undefined): LiveMatchRoomSnapshotDocument {
+  if (request.headers["x-atoutia-deal-summary"] !== "1" || room === undefined) return snapshot;
+  return Object.freeze({ ...snapshot, game: withDealSummary(snapshot.game, room.managedRoom.room.session.state) });
+}
+
 async function handleSnapshot(
   request:
     IncomingMessage,
@@ -1529,7 +1537,7 @@ async function handleSnapshot(
     sendJson(
       response,
       200,
-      snapshot,
+      snapshotForClient(request, snapshot, roomStore.get(sessionId)),
     );
 
     return;
@@ -1569,7 +1577,7 @@ async function handleSnapshot(
   sendJson(
     response,
     200,
-    snapshot,
+    snapshotForClient(request, snapshot, roomStore.get(sessionId)),
   );
 }
 
@@ -1687,7 +1695,7 @@ async function handleCommand(
     sendJson(
       response,
       200,
-      result.snapshot,
+      snapshotForClient(request, result.snapshot, result.room),
     );
 
     return;
@@ -1747,7 +1755,7 @@ async function handleCommand(
   sendJson(
     response,
     200,
-    result.snapshot,
+    snapshotForClient(request, result.snapshot, result.room),
   );
 }
 

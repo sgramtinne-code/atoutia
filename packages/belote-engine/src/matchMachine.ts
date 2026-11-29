@@ -1,5 +1,6 @@
 import type { BiddingAction } from "./bidding.js";
 import type { Card } from "./cards.js";
+import { createPublicDealSummary, type PublicDealSummary } from "./publicDealSummary.js";
 import {
   applyDealMachineBiddingAction,
   applyDealMachineCardPlay,
@@ -34,6 +35,7 @@ import {
 } from "./matchRulesVersion.js";
 
 export interface MatchMachineState {
+  readonly lastDealSummary?: PublicDealSummary;
   readonly rulesVersion?: MatchRulesVersion;
   readonly baseSeed: number;
   readonly firstDealer: PlayerPosition;
@@ -92,10 +94,12 @@ function finalizeFinishedDeal(
   }
 
   const litigeState = finishedDeal.litigeState;
+  const lastDealSummary = createPublicDealSummary(state.dealNumber, finishedDeal, state.litigeState.pendingPoints);
 
   if (score.completed) {
     return Object.freeze({
       ...state,
+      lastDealSummary,
       score,
       litigeState,
       currentDeal: finishedDeal,
@@ -116,6 +120,7 @@ function finalizeFinishedDeal(
 
   return Object.freeze({
     ...state,
+    lastDealSummary,
     dealNumber,
     dealer,
     score,

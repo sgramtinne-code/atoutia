@@ -57,6 +57,24 @@
                 }
               }
             ]
+          },
+          "lastDealSummary": {
+            "dealNumber": 9,
+            "status": "CONTRACT_FAILED",
+            "taker": "PLAYER_0",
+            "trumpSuit": "DIAMONDS",
+            "comparisonPoints": {
+              "TEAM_0": 71,
+              "TEAM_1": 91
+            },
+            "awardedPoints": {
+              "TEAM_0": 0,
+              "TEAM_1": 162
+            },
+            "beloteTeam": null,
+            "capotTeam": null,
+            "carriedLitigePoints": 0,
+            "pendingLitigePoints": 0
           }
         },
         "player": "PLAYER_0",

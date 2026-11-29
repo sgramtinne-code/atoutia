@@ -2,6 +2,16 @@
 
 Ce document constitue la reprise publique du projet. Les captures, journaux, comptes, invitations, parties et chemins nominatifs du PC restent hors du dépôt. Un complément privé peut être fourni dans le nouveau chat. Vérifier les faits actuels sur GitHub avant de poursuivre : un checkpoint daté n’est pas une mesure en direct.
 
+## Bilan de la dernière donne — lot en validation
+
+Branche `feat/deal-summary`, depuis le main `1ab775e` ([PR nº 58 intégrée](https://github.com/sgramtinne-code/atoutia/pull/58)). Le moteur capture un bilan public à la résolution, avant le passage automatique à la donne suivante : contrat réussi/chuté, litige ou huit passes ; points réalisés Belote comprise ; points effectivement ajoutés ; capot, Belote et reports de litige. Android affiche ces valeurs sans recalculer les règles. Le bilan se consulte à la demande dans une fenêtre avec contenu défilant et fermeture fixe ; aucune commande de jeu ni nouvelle étape d’acknowledge n’est ajoutée.
+
+Compatibilité : l’HTTP propose l’extension uniquement avec `X-Atoutia-Deal-Summary: 1`, après les contrôles d’authentification et de participation existants. Sans cet en-tête, les anciens clients reçoivent le même format public. Le nouveau décodeur Android accepte aussi un ancien backend sans bilan. Aucun seed, main adverse, historique privé ou secret dans le bilan. L’état conserve seulement le dernier bilan ; les anciens salons persistés sans ce champ attendent une nouvelle résolution. Les replays reconstruisent les bilans, y compris avec les règles legacy ; format de replay, enveloppes AtomicFile, politiques PNJ, actions et scores restent conservés.
+
+Validation locale assistant : 612 tests moteur, 643 backend et 27 offline ; typechecks/builds TypeScript et bundle partagé contrôlés. Les empreintes de continuation des anciennes politiques restent vérifiées. Quatre tests JVM et trois tests instrumentés sont ajoutés ; les trois CI Android/moteur-backend et les nouvelles captures restent à vérifier avant fusion. Le bundle est régénéré avec ses fixtures du vrai moteur. Aucun résultat ou installation PC de ce lot revendiqué, et aucune donnée d’essai privée publiée.
+
+Suite : finir la validation et l’inspection visuelle, documenter les preuves réelles dans la PR et les documents de reprise, fusionner avec SHA attendu puis vérifier main et ses contrôles. Le contrôle manuel utile sera une seule fin de donne et la consultation du bilan, en solo ou à quatre ; aucun match complet nécessaire. OVH, publication et entraînement GPU restent en pause.
+
 ## Comprendre le contrat pendant la donne — PR nº 58
 
 **Code Android validé : `c3fbd625281ef99292fba446e75f1dfe2f82f752`**, [PR nº 58](https://github.com/sgramtinne-code/atoutia/pull/58), branche `feat/android-contract-clarity`, depuis le main `cdf7861` (PR nº 57 intégrée). Les trois CI de push de ce main ont été revérifiées **success** le 29 novembre 2026 ([moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006906), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/43695007006), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/43695006972)). Le statut de fusion de la PR nº 58, le SHA de main et les contrôles après fusion sont à lire dans sa conversation ; toujours reprendre le main courant.
@@ -128,9 +138,9 @@ Base habituelle protégée : `$HOME/projects/atoutia/apps/backend/data/atoutia.s
 
 ## 8. Première action du prochain chat et limites ouvertes
 
-Vérifier le main courant et le statut du lot contrat décrit en tête ; la PR nº 57 est intégrée et ses contrôles après fusion sont réussis. Puis faire un point bref : livré, contrôle PC éventuellement manquant, prochain lot. Si l’APK récent n’est pas encore installé, fournir une procédure build/install conservant les données sans imposer une nouvelle partie complète.
+Vérifier le main courant et le statut du lot bilan décrit en tête ; les PR nº 57 et 58 sont intégrées et leurs contrôles après fusion sont réussis. Puis faire un point bref : livré, contrôle PC éventuellement manquant, prochain lot. Si l’APK récent n’est pas encore installé, fournir une procédure build/install conservant les données sans imposer une nouvelle partie complète.
 
-Le lot scores/équipes est décrit en tête et dans la PR nº 57 ; ne pas le recommencer comme une fonctionnalité absente. Le résultat final de la PR nº 55 reste intégré. Le lot contrat est décrit en tête. Le bilan de donne reste futur : les DTO actuels ne transmettent ni le résultat détaillé de la donne ni ses points attribués. Ne pas les inférer depuis les seuls totaux de partie. Choisir la suite selon le code et les retours réellement disponibles.
+Le lot scores/équipes est décrit en tête et dans la PR nº 57 ; ne pas le recommencer comme une fonctionnalité absente. Le résultat final de la PR nº 55 reste intégré. Le lot bilan décrit en tête étend le DTO sur demande explicite du client. Les valeurs viennent de la résolution du moteur ; ne pas les inférer depuis les seuls totaux de partie. Choisir la suite selon le code et les retours réellement disponibles.
 
 Le renouvellement des jetons PNJ de la PR nº 54 ne constitue pas une preuve de réparation de toutes les coupures Android. Si une coupure réapparaît, distinguer ADB/reverse/WSL, HTTP et renouvellement de session, WebSocket et cycle de vie ; obtenir des éléments ciblés et privés avant d’attribuer une cause. Les états de PNJ après une fin normale ne prouvent pas une panne pendant le match. Éviter les diagnostics sans fin et les répétitions de match sans changement concerné.
 

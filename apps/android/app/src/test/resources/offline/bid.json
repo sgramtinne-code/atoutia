@@ -25,7 +25,8 @@
             "suit": "SPADES",
             "rank": "ACE"
           },
-          "currentTrick": null
+          "currentTrick": null,
+          "lastDealSummary": null
         },
         "player": "PLAYER_0",
         "hand": [

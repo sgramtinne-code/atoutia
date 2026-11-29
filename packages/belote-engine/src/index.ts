@@ -228,6 +228,8 @@ export {
   type PublicMatchSnapshot,
 } from "./publicMatchSnapshot.js";
 
+export { createPublicDealSummary, parsePublicDealSummary, withDealSummary, type PublicDealSummary } from "./publicDealSummary.js";
+
 export {
   createPlayerMatchSnapshot,
   type PlayerMatchSnapshot,
