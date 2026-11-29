@@ -1,5 +1,16 @@
 # ATOUTIA — identité visuelle
 
+## Scène solo courante
+
+La scène solo remplace la disposition technique à deux colonnes par un espace de jeu vert nuit, avec tapis ovale, trois personnages et une main complète en bas. Le fond fixe `#071C1A`, le texte ivoire `#FFF5E6`, les secondaires `#B6C8BA` et l’or `#E7C16B` composent l’identité du club dans les deux réglages système clair/sombre. Les fenêtres de détails suivent le thème système. Les cartes gardent leur papier et leurs encres ; le contraste de l’atout est contrôlé sur le vrai fond sombre.
+
+Les PNJ Marcel, Éloïse et Samir ont des portraits éditoriaux originaux inclus dans l’APK, sans téléchargement au jeu. Éloïse est partenaire ; Marcel et Samir adversaires. Leurs visages ne déterminent aucune force ou politique de jeu. Voir [provenance des illustrations](SOLO_ART.md).
+
+Les commandes d’enchère forment une grille, avec 48 dp minimum et ordre moteur conservé. Elles utilisent une variante locale des boutons pour leurs couleurs or/vert nuit et leur largeur compacte. L’accueil est un bouton accessible de 48 dp ; « Main ↗ » ouvre la main agrandie et « ⋯ » ouvre « Votre table ». Les longs détails quittent la surface de jeu et passent dans cette fenêtre. La main reste fixe en bas pendant toutes ces interactions.
+
+Les paragraphes suivants documentent les composants généraux et les étapes historiques ; la composition solo décrite ici prime pour l’écran de partie.
+
+
 Direction retenue le 29 novembre 2026 : **un club de belote contemporain**, chaleureux, lisible et personnel. Cette identité se construit dans les vrais écrans Android et se vérifie sur appareil. Elle accompagne la V1 solo hors ligne.
 
 ## Signature
@@ -48,4 +59,4 @@ Les composants communs du jeu sont regroupés dans `AtoutiaActionButton`. Les no
 
 Inspecter les vrais rendus clair et sombre, avec texte augmenté, après les tests de géométrie et de callbacks. Vérifier les cartes séparées des badges, les textes complets, la main fixe, les actions atteignables et les protections pendant un envoi. Une capture synthétique ou un émulateur ne prouve pas la compatibilité de tous les appareils.
 
-Les illustrations originales et de futures animations pourront compléter cette identité lorsqu’un besoin précis le justifiera. Les fichiers livrés devront être locaux, optimisés et cohérents avec la palette. L’application ne dépendra pas d’un service de génération pour jouer. Les premières étapes concernent la hiérarchie des commandes, puis des transitions courtes et lisibles ; les portraits et la personnalité visuelle des PNJ viendront avec leur parcours produit.
+Les illustrations originales et de futures animations pourront compléter cette identité lorsqu’un besoin précis le justifiera. Les fichiers livrés devront être locaux, optimisés et cohérents avec la palette. L’application ne dépendra pas d’un service de génération pour jouer. Les premières étapes concernent la hiérarchie des commandes, puis des transitions courtes et lisibles ; les portraits décoratifs locaux sont désormais intégrés à la scène solo.

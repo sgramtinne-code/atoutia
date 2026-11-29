@@ -1,5 +1,16 @@
 # Reprise ATOUTIA — checkpoint du 29 novembre 2026
 
+## Refonte de la scène solo — 29 novembre 2026
+
+Le solo adopte une composition propre : scène vert nuit, tapis ovale sur toute la largeur, portraits originaux de Marcel, Éloïse et Samir, et main complète fixe en bas. L’ancien écran avec table à gauche et commandes à droite reste réservé au code online en pause. Les sections visuelles historiques ci-dessous ne décrivent donc plus la disposition solo courante.
+
+Le bandeau garde scores, objectif, atout, accueil, main agrandie et options. Les quatre choix d’enchère restent visibles en grille, dans l’ordre du moteur. Le contrat détaillé, le bilan précédent, les styles PNJ et la nouvelle partie sont regroupés dans « Votre table », avec fermeture fixe et contenu défilant. Les confirmations et callbacks existants restent actifs. Les cartes de la main ont des cibles séparées, au moins 54 × 76 dp ; leur zone ne défile pas avec les détails. Les portraits sont locaux et décoratifs, sans changement de politique PNJ ou promesse d’IA entraînée.
+
+Les assertions de disposition propres au solo sont adaptées à cette refonte volontaire ; les garanties d’actions légales, reprise, stockage et statistiques restent vérifiées. Trois scénarios paysage supplémentaires couvrent la main à 640 × 320 et 820 × 400 dp/texte 1,3, les portraits, les cibles, les callbacks, les quatre enchères sans défilement et le résultat final. Attendus : 31 paysage, 83 instrumentés, 37 captures synthétiques. Les résultats exacts, le SHA validé et la fusion sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-table-redesign). Aucune validation Android locale assistant ou installation PC revendiquée.
+
+Le socle main `eecf6cc` (PR nº 62) a ses trois contrôles réussis : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46272877498), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46272877536), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46272877585). Règles, bundle TS, replay AtomicFile, styles et statistiques sont conservés. Online, backend, OVH, diffusion et entraînement GPU restent en pause. Après livraison, reprendre le solo sans effacer les données et vérifier la nouvelle scène, un pli, la main agrandie et les options. Ne pas publier d’observations privées d’appareil.
+
+
 ## Identité visuelle et hiérarchie des actions — lot suivant
 
 La direction d’ATOUTIA est fixée dans la [charte visuelle](VISUAL_IDENTITY.md) : club de belote contemporain, vert forêt, ivoire, encre et or doux, avec le pique comme signe de marque. La V1 reste centrée sur le solo et le visuel ; backend, diffusion publique et entraînement GPU restent en pause.
