@@ -29,21 +29,21 @@ internal fun ContractSummary(localPlayer: PlayerPosition, taker: PlayerPosition)
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 if (taking) "Votre équipe prend" else "Votre équipe défend",
-                modifier = Modifier.testTag("contract-role").semantics { heading() },
+                modifier = Modifier.fillMaxWidth().testTag("contract-role").semantics { heading() },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
             Text("Preneur : $takerLabel (J${taker.ordinal + 1})",
-                modifier = Modifier.testTag("contract-taker"),
+                modifier = Modifier.fillMaxWidth().testTag("contract-taker"),
                 style = MaterialTheme.typography.bodySmall)
             Text(
                 if (taking) "Votre équipe doit marquer plus de points que les adversaires sur cette donne."
                 else "Les adversaires doivent marquer plus de points que votre équipe sur cette donne.",
-                modifier = Modifier.testTag("contract-goal"),
+                modifier = Modifier.fillMaxWidth().testTag("contract-goal"),
                 style = MaterialTheme.typography.bodySmall,
             )
             Text("La Belote compte dans cette comparaison. À égalité : litige.",
-                modifier = Modifier.testTag("contract-tie"),
+                modifier = Modifier.fillMaxWidth().testTag("contract-tie"),
                 style = MaterialTheme.typography.bodySmall)
         }
     }
