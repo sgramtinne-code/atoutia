@@ -1,29 +1,27 @@
 package tech.devoo.atoutia.offline
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette as Club
 
 /** Authored teaching examples from GAME_RULES 0.1.3, never a second rules implementation. */
 internal data class BeloteLesson(val title: String, val text: String, val question: String, val answers: List<String>, val correct: Int, val explanation: String)
@@ -71,37 +69,85 @@ internal val beloteLessons = listOf(
     BeloteLesson("Jouer dans Atoutia",
         "À ton tour, les cartes autorisées sont mises en évidence ; les cartes grisées ne peuvent pas être jouées. " +
             "Pour prendre, choisis l’atout proposé, ou touche Passer.\n\n" +
-            "En solo, les Paramètres permettent de ralentir les PNJ ou de confirmer chaque carte. Retour à l’accueil conserve la partie : Solo hors ligne la reprend. " +
+            "En solo, les Paramètres permettent de ralentir les PNJ ou de confirmer chaque carte. Retour à l’accueil conserve la partie : Jouer en solo la reprend. " +
             "Les statistiques comptent les parties terminées, pas les donnes. Ce tutoriel ne lance ni ne remplace ta partie.",
-        "Comment reprendre ta partie solo après un retour à l’accueil ?", listOf("Toucher Solo hors ligne", "Créer un salon en ligne", "Recommencer une nouvelle partie"), 0,
-        "Solo hors ligne reprend la partie enregistrée sur cet appareil. Tu peux maintenant revenir au menu et jouer."),
+        "Comment reprendre ta partie solo après un retour à l’accueil ?", listOf("Toucher Jouer en solo", "Créer un salon en ligne", "Recommencer une nouvelle partie"), 0,
+        "Jouer en solo reprend la partie enregistrée sur cet appareil. Tu peux maintenant revenir au menu et jouer."),
 )
 
 @Composable
-internal fun BeloteTutorialScreen(onHome: () -> Unit) {
+internal fun BeloteTutorialScreen(onHome: () -> Unit, soloLabel: String = "Jouer en solo") {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var answer by rememberSaveable(step) { mutableIntStateOf(-1) }
-    val scroll = rememberScrollState()
-    LaunchedEffect(step) { scroll.scrollTo(0) }
-    BackHandler(onBack = onHome)
-    val lesson = beloteLessons[step]
-    Surface(Modifier.fillMaxSize().testTag("belote-tutorial")) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Tutoriel · ${step + 1}/${beloteLessons.size}", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(onClick = onHome) { Text("Retour à l’accueil") }
-            Text(lesson.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.testTag("tutorial-title"))
-            Text(lesson.text)
-            Text(lesson.question, style = MaterialTheme.typography.titleMedium)
-            lesson.answers.forEachIndexed { index, text ->
-                OutlinedButton(onClick = { answer = index }, modifier = Modifier.fillMaxWidth().testTag("tutorial-answer-$index")) { Text(text) }
-            }
-            if (answer >= 0) Text(if (answer == lesson.correct) "Bien vu ! ${lesson.explanation}" else "Essaie encore. ${lesson.explanation}", modifier = Modifier.testTag("tutorial-feedback"))
+    val readingScroll = rememberScrollState()
+    val exerciseScroll = rememberScrollState()
+    LaunchedEffect(step) {
+        readingScroll.scrollTo(0)
+        exerciseScroll.scrollTo(0)
+    }
+    val authored = beloteLessons[step]
+    // The development menu keeps its historical label; production teaches the current solo action.
+    val lesson = if (step == beloteLessons.lastIndex) authored.copy(
+        text = authored.text.replace("Jouer en solo", soloLabel),
+        answers = authored.answers.map { it.replace("Jouer en solo", soloLabel) },
+        explanation = authored.explanation.replace("Jouer en solo", soloLabel),
+    ) else authored
+    ClubReadingLayout("Tutoriel · ${step + 1}/${beloteLessons.size}", "Leçon ${step + 1}/${beloteLessons.size}",
+        "Retour à l’accueil", "belote-tutorial", onHome) { wide ->
+        val exercise: @Composable () -> Unit = {
+            TutorialExercise(lesson, answer, { answer = it })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { step-- }, enabled = step > 0) { Text("Précédent") }
-                Button(onClick = { if (step == beloteLessons.lastIndex) onHome() else step++ }, enabled = answer == lesson.correct,
-                    modifier = Modifier.testTag("tutorial-next")) { Text(if (step == beloteLessons.lastIndex) "Terminer" else "Suivant") }
+                AtoutiaActionButton("Précédent", { step-- }, Modifier.weight(1f).testTag("tutorial-previous"), enabled = step > 0)
+                AtoutiaActionButton(if (step == beloteLessons.lastIndex) "Terminer" else "Suivant",
+                    { if (step == beloteLessons.lastIndex) onHome() else step++ },
+                    Modifier.weight(1f).testTag("tutorial-next"), enabled = answer == lesson.correct, primary = true)
             }
         }
+        if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(0.52f).fillMaxHeight().verticalScroll(readingScroll).testTag("tutorial-reading-pane")) {
+                TutorialReading(lesson)
+            }
+            Column(Modifier.weight(0.48f).fillMaxHeight().verticalScroll(exerciseScroll).testTag("tutorial-exercise-pane"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) { exercise() }
+        } else Column(Modifier.fillMaxSize().verticalScroll(readingScroll).testTag("tutorial-content"),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TutorialReading(lesson)
+            exercise()
+        }
+    }
+}
+
+@Composable
+private fun TutorialReading(lesson: BeloteLesson) {
+    ClubReadingCard(emphasized = true) {
+        Text(lesson.title, Modifier.fillMaxWidth().testTag("tutorial-title").semantics { heading() },
+            color = Club.cream, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+        Text(lesson.text, Modifier.fillMaxWidth().testTag("tutorial-lesson-text"), color = Club.muted, fontSize = 14.sp, lineHeight = 20.sp)
+    }
+}
+
+@Composable
+private fun TutorialExercise(lesson: BeloteLesson, answer: Int, onAnswer: (Int) -> Unit) {
+    ClubReadingCard {
+        Text(lesson.question, Modifier.fillMaxWidth().testTag("tutorial-question").semantics { heading() },
+            color = Club.cream, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            lesson.answers.forEachIndexed { index, label ->
+                val selected = answer == index
+                Surface(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = { onAnswer(index) })
+                    .testTag("tutorial-answer-$index"), color = Club.raised, shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Club.gold else MaterialTheme.colorScheme.outline)) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp).heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected, onClick = null)
+                        Text(label, Modifier.weight(1f).testTag("tutorial-answer-$index-label"),
+                            color = Club.cream, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
+                }
+            }
+        }
+        if (answer >= 0) Text(if (answer == lesson.correct) "Bien vu ! ${lesson.explanation}" else "Essaie encore. ${lesson.explanation}",
+            Modifier.fillMaxWidth().testTag("tutorial-feedback").semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (answer == lesson.correct) Club.gold else Club.red, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }

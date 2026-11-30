@@ -68,7 +68,7 @@ internal fun GameModeHost(
         "SETTINGS" -> SoloPreferencesGate(load = preferencesLoader, onHome = { select("MENU") }) { preferences ->
             SoloSettingsScreen(initial = preferences, save = preferencesWriter, onHome = { select("MENU") })
         }
-        "LEARN" -> BeloteTutorialScreen(onHome = { select("MENU") })
+        "LEARN" -> BeloteTutorialScreen(onHome = { select("MENU") }, soloLabel = if (onlineEnabled) "Solo hors ligne" else "Jouer en solo")
         "STATS" -> {
             BackHandler { select("MENU") }
             OfflineStatisticsScreen(loadStatistics = statisticsLoader, onHome = { select("MENU") }, onProfile = { select("PROFILE") })
