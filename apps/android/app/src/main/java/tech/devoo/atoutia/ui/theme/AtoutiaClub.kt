@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.view.WindowCompat
 
-/** Fixed club identity shared by the local menu and table. Dialogs retain their system theme. */
+/** Fixed club identity shared by the local surfaces that explicitly opt in. */
 internal object AtoutiaClubPalette {
     val background = Color(0xFF071C1A)
     val raised = Color(0xFF102C29)

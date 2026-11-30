@@ -6,6 +6,7 @@ import java.io.File
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -752,6 +753,74 @@ class LandscapeGameScreenInstrumentedTest {
         compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
         cardNode(original[3]).performTouchInput { click() }
         compose.runOnIdle { assertEquals(2, selected.size); assertEquals(originalCopy, original) }
+    }
+
+    @Test fun soloExpandedHandUsesClubColoursAndCentersSmallHandsWhileKeepingLiveActionsSafe() {
+        val base = fixture()
+        val snapshot = base.document.snapshot
+        val original = snapshot.match.hand
+        val cards = listOf(original[2], original[5], original[0], original[1], original[3], original[4], original[6], original[7])
+        fun state(count: Int, playing: Boolean) = base.copy(document = base.document.copy(snapshot = snapshot.copy(
+            match = snapshot.match.copy(hand = cards.take(count), legalCards = if (playing) listOf(cards[0]) else emptyList(),
+                publicMatch = snapshot.match.publicMatch.copy(currentTrick = PublicCurrentTrickSnapshot(
+                    if (playing) base.player else PlayerPosition.PLAYER_1, emptyList()))),
+            actions = snapshot.actions.copy(mode = if (playing) PlayerActionMode.PLAY_CARD else PlayerActionMode.WAIT,
+                legalCards = if (playing) listOf(cards[0]) else emptyList()),
+        )))
+        val current = mutableStateOf(state(1, true))
+        val wide = mutableStateOf(false)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme(darkTheme = false) {
+                    Box(Modifier.requiredSize(if (wide.value) 820.dp else 640.dp, if (wide.value) 400.dp else 320.dp).testTag("test-viewport")) {
+                        val value = current.value
+                        GameScreen(GameViewState(value.revision, value.player, value.document), local = true,
+                            playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = {})
+                    }
+                }
+            }
+        }
+        for ((index, count) in listOf(1, 2, 4, 8).withIndex()) {
+            compose.runOnIdle { wide.value = count == 2 || count == 8; current.value = state(count, true) }
+            compose.onNodeWithTag("expand-player-hand").performClick()
+            compose.onNodeWithTag("expanded-hand-count").assertIsDisplayed().assertTextEquals("$count ${if (count == 1) "carte" else "cartes"}")
+            val close = compose.onNodeWithTag("expanded-hand-close").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(close.bottom - close.top >= 48.dp && close.right - close.left >= 48.dp)
+            compose.waitForIdle()
+            val bitmap = compose.onNodeWithTag("expanded-hand").captureToImage().asAndroidBitmap()
+            assertEquals("Club dialog stays dark even under the light system theme", AtoutiaClubPalette.raised.toArgb(), bitmap.getPixel(bitmap.width / 2, 12))
+            if (count <= 4) {
+                val grid = compose.onNodeWithTag("expanded-hand-grid").getUnclippedBoundsInRoot()
+                val positions = cards.take(count).map { card -> compose.onNodeWithTag("expanded-${card.rank.name}-${card.suit.name}")
+                    .assertIsDisplayed().getUnclippedBoundsInRoot() }
+                val centerX = (positions.minOf { it.left } + positions.maxOf { it.right }) / 2
+                val centerY = (positions.minOf { it.top } + positions.maxOf { it.bottom }) / 2
+                assertTrue("Small hand is horizontally centered", kotlin.math.abs((centerX - (grid.left + grid.right) / 2).value) <= 2f)
+                assertTrue("Small hand is vertically centered", kotlin.math.abs((centerY - (grid.top + grid.bottom) / 2).value) <= 2f)
+                positions.forEach { assertTrue(it.left >= grid.left && it.right <= grid.right && it.top >= grid.top && it.bottom <= grid.bottom) }
+            }
+            if (count == 1 || count == 2) {
+                val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+                File(directory, if (count == 1) "hand-club-single.png" else "hand-club-pair.png").outputStream().use {
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+            compose.runOnIdle { current.value = state(count, false) }
+            compose.onNodeWithText("En attente de votre prochain tour.").assertIsDisplayed()
+            val target = "expanded-${cards[0].rank.name}-${cards[0].suit.name}"
+            compose.onNodeWithTag("expanded-hand-grid").performScrollToNode(hasTestTag(target))
+            compose.onNodeWithTag(target).assertHasNoClickAction().performTouchInput { click() }
+            compose.runOnIdle { assertEquals(index, selected.size); current.value = state(count, true); submitted.value = GamePlayCardUiState.Submitting }
+            compose.onNodeWithTag(target).assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle { assertEquals(index, selected.size); submitted.value = GamePlayCardUiState.Idle }
+            compose.onNodeWithText("Choisissez une carte autorisée.").assertIsDisplayed()
+            compose.onNodeWithTag("expanded-hand-grid").performScrollToNode(hasTestTag(target))
+            assertEquals(close, compose.onNodeWithTag("expanded-hand-close").assertIsDisplayed().getUnclippedBoundsInRoot())
+            compose.onNodeWithTag(target).performClick()
+            compose.onNodeWithTag("expanded-hand").assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index + 1, selected.size); org.junit.Assert.assertSame(cards[0], selected.last()) }
+        }
     }
 
     @Test fun redesignedSoloShowsEveryBidWithoutScrollingAndBlocksBusyActions() {

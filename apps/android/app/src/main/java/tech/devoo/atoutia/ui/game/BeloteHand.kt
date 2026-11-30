@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -32,6 +34,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tech.devoo.atoutia.ui.theme.AtoutiaClubTheme
+import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
+import tech.devoo.atoutia.ui.theme.AtoutiaSpade
+import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 import kotlin.math.abs
 import tech.devoo.atoutia.network.game.PlayerCard
 
@@ -281,53 +287,69 @@ internal fun ExpandedBeloteHand(
     submitting: Boolean,
     onPlayCard: ((PlayerCard) -> Unit)?,
     onClose: () -> Unit,
+    clubStyle: Boolean = false,
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("expanded-hand"),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Votre main", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    OutlinedButton(onClick = onClose, modifier = Modifier.testTag("expanded-hand-close")) {
-                        Text("Fermer")
-                    }
-                }
-                Text(
-                    if (canPlay) "Choisissez une carte autorisée." else "En attente de votre prochain tour.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+        val content: @Composable () -> Unit = {
+            ExpandedHandContent(hand, legalCards, canPlay, submitting, onPlayCard, onClose, clubStyle)
+        }
+        if (clubStyle) AtoutiaClubTheme {
+            AtoutiaClubSystemBars()
+            content()
+        } else content()
+    }
+}
+
+@Composable
+private fun ExpandedHandContent(hand: List<PlayerCard>, legalCards: List<PlayerCard>, canPlay: Boolean,
+    submitting: Boolean, onPlayCard: ((PlayerCard) -> Unit)?, onClose: () -> Unit, clubStyle: Boolean) {
+    val centered = clubStyle && hand.size in 1..4
+    Surface(
+        modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("expanded-hand"),
+        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (clubStyle) AtoutiaSpade(Modifier.size(24.dp))
+                Text("Votre main", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (clubStyle) {
+                    Text("${hand.size} ${if (hand.size == 1) "carte" else "cartes"}",
+                        Modifier.testTag("expanded-hand-count"), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge)
+                    AtoutiaActionButton("Fermer", onClose, Modifier.testTag("expanded-hand-close"))
+                } else OutlinedButton(onClick = onClose, modifier = Modifier.testTag("expanded-hand-close")) { Text("Fermer") }
+            }
+            Text(if (canPlay) "Choisissez une carte autorisée." else "En attente de votre prochain tour.",
+                style = MaterialTheme.typography.bodyMedium)
+            val grid: @Composable (Modifier) -> Unit = { modifier ->
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(BeloteCardSize.LARGE.width),
-                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("expanded-hand-grid"),
-                    contentPadding = PaddingValues(4.dp),
+                    modifier = modifier.testTag("expanded-hand-grid"), contentPadding = PaddingValues(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterVertically) else Arrangement.spacedBy(8.dp),
                 ) {
                     items(hand, key = { "${it.rank.name}-${it.suit.name}" }) { card ->
                         val legal = canPlay && card in legalCards
                         val selectable = legal && !submitting && onPlayCard != null
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            BeloteCard(
-                                card = card,
-                                size = BeloteCardSize.LARGE,
+                            BeloteCard(card = card, size = BeloteCardSize.LARGE,
                                 modifier = Modifier.testTag("expanded-${card.rank.name}-${card.suit.name}"),
-                                enabled = !canPlay || selectable,
-                                highlighted = legal,
+                                enabled = !canPlay || selectable, highlighted = legal,
                                 onClick = if (selectable) {
-                                    {
-                                        onClose()
-                                        onPlayCard?.invoke(card)
-                                    }
-                                } else null,
-                            )
+                                    { onClose(); onPlayCard(card) }
+                                } else null)
                         }
                     }
                 }
             }
+            if (centered) {
+                val width = BeloteCardSize.LARGE.width * hand.size + 8.dp * (hand.size - 1) + 8.dp
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    grid(Modifier.widthIn(max = width).fillMaxWidth().fillMaxHeight().align(Alignment.Center))
+                }
+            } else grid(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }
