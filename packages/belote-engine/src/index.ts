@@ -104,6 +104,7 @@ export {
   type CreateMatchMachineOptions,
   type MatchMachineCardPlayResult,
   type MatchMachineState,
+  type CompletedMatchTrick,
 } from "./matchMachine.js";
 
 export {

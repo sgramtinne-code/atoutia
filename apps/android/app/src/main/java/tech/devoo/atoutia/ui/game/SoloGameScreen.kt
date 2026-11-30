@@ -41,6 +41,7 @@ internal fun SoloGameScreen(
     botDetails: String?,
     onNewGame: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trickReveal: CompletedTrickSnapshot? = null,
 ) {
     AtoutiaClubSystemBars()
     val snapshot = session.document.snapshot
@@ -51,11 +52,12 @@ internal fun SoloGameScreen(
     val busy = biddingState is GameBiddingUiState.Submitting || playCardState is GamePlayCardUiState.Submitting
     var expanded by remember(session.player, publicMatch.dealNumber) { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
-    val canExpand = !completed && publicMatch.phase == DealPhase.PLAYING && match.hand.isNotEmpty()
+    val canExpand = !completed && publicMatch.phase == DealPhase.PLAYING && match.hand.isNotEmpty() &&
+        (trickReveal == null || trickReveal.dealNumber == publicMatch.dealNumber)
     val home = if (completed) onHome else onReturnToHome
     BackHandler(enabled = !completed && onReturnToHome != null) { if (!busy) onReturnToHome?.invoke() }
     if (expanded && canExpand) ExpandedBeloteHand(match.hand, actions.legalCards,
-        actions.mode == PlayerActionMode.PLAY_CARD, busy, onPlayCard, onClose = { expanded = false })
+        actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, onPlayCard, onClose = { expanded = false })
     if (options) SoloOptions(session, botTitle, botDetails, busy,
         onClose = { options = false }, onNewGame = onNewGame?.let { callback -> { options = false; callback() } })
 
@@ -64,8 +66,8 @@ internal fun SoloGameScreen(
         val handSize = if (maxWidth >= 720.dp && maxHeight >= 330.dp) BeloteCardSize.MEDIUM else BeloteCardSize.SMALL
         val showWordmark = maxWidth >= 720.dp
         Column(Modifier.fillMaxSize().testTag("game-landscape-layout"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SoloHeader(session, busy, home, canExpand, { expanded = true }, { options = true }, showWordmark)
-            if (completed) {
+            SoloHeader(session, busy, home, canExpand, { expanded = true }, { options = true }, showWordmark, trickReveal?.trumpSuit)
+            if (completed && trickReveal == null) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MatchFinishedPanel(session.player, publicMatch.score.scores.team0, publicMatch.score.scores.team1,
@@ -74,9 +76,9 @@ internal fun SoloGameScreen(
                 }
                 onReplay?.let { AtoutiaActionButton("Rejouer", it, Modifier.fillMaxWidth().testTag("match-replay"), primary = true) }
             } else {
-                SoloTable(session, busy, biddingState, playCardState, onBiddingAction, Modifier.weight(1f).fillMaxWidth())
-                if (match.hand.isNotEmpty()) SoloHandRail(match.hand, actions.legalCards,
-                    actions.mode == PlayerActionMode.PLAY_CARD, busy, handSize, onPlayCard)
+                SoloTable(session, busy, biddingState, playCardState, onBiddingAction, Modifier.weight(1f).fillMaxWidth(), trickReveal)
+                if (match.hand.isNotEmpty() && (trickReveal == null || trickReveal.dealNumber == publicMatch.dealNumber)) SoloHandRail(match.hand, actions.legalCards,
+                    actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, handSize, onPlayCard)
             }
         }
     }
@@ -84,8 +86,9 @@ internal fun SoloGameScreen(
 
 @Composable
 private fun SoloHeader(session: GameViewState, busy: Boolean, home: (() -> Unit)?, canExpand: Boolean,
-    expand: () -> Unit, options: () -> Unit, wordmark: Boolean) {
+    expand: () -> Unit, options: () -> Unit, wordmark: Boolean, revealedTrump: CardSuit? = null) {
     val match = session.document.snapshot.match.publicMatch
+    val trump = revealedTrump ?: match.trumpSuit
     val own0 = session.player.matchTeam() == MatchTeam.TEAM_0
     Row(Modifier.fillMaxWidth().height(48.dp).testTag("solo-header"),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,8 +105,8 @@ private fun SoloHeader(session: GameViewState, busy: Boolean, home: (() -> Unit)
             SoloScore("Adversaires", if (own0) match.score.scores.team1 else match.score.scores.team0, "hud-opponent-score")
         }
         Column(Modifier.width(142.dp), horizontalAlignment = Alignment.End) {
-            Text("Atout ${match.trumpSuit?.soloSymbol() ?: "—"} ${match.trumpSuit?.soloSuit() ?: ""}".trim(),
-                Modifier.testTag("hud-trump"), color = if (match.trumpSuit in listOf(CardSuit.HEARTS, CardSuit.DIAMONDS)) AtoutiaClubPalette.red else AtoutiaClubPalette.cream,
+            Text("Atout ${trump?.soloSymbol() ?: "—"} ${trump?.soloSuit() ?: ""}".trim(),
+                Modifier.testTag("hud-trump"), color = if (trump in listOf(CardSuit.HEARTS, CardSuit.DIAMONDS)) AtoutiaClubPalette.red else AtoutiaClubPalette.cream,
                 fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
             Text("Objectif : ${match.score.targetScore}", Modifier.testTag("hud-target"),
                 color = AtoutiaClubPalette.muted, fontSize = 12.sp, lineHeight = 16.sp)

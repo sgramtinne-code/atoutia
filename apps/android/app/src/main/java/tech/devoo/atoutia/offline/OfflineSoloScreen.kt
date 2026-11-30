@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import tech.devoo.atoutia.network.game.BiddingActionSnapshot
 import tech.devoo.atoutia.network.game.PlayerActionMode
 import tech.devoo.atoutia.network.game.PlayerGameCommand
+import tech.devoo.atoutia.network.game.CompletedTrickSnapshot
 import tech.devoo.atoutia.network.game.PlayerCard
 import tech.devoo.atoutia.ui.game.BeloteCard
 import tech.devoo.atoutia.ui.game.GameBiddingUiState
@@ -41,10 +42,13 @@ import tech.devoo.atoutia.ui.game.GameScreen
 import tech.devoo.atoutia.ui.game.GameViewState
 
 @Composable
-internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, preferences: SoloPreferences = SoloPreferences(), onHome: () -> Unit) {
+internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, preferences: SoloPreferences = SoloPreferences(), onHome: () -> Unit,
+    holdTrick: suspend (Long) -> Unit = { delay(it) }) {
     var controller by remember { mutableStateOf(controllerFactory()) }
     var view by remember { mutableStateOf<GameViewState?>(null) }
     var botTable by remember { mutableStateOf(SoloBotTable.CLASSIC) }
+    var seenTrick by remember { mutableStateOf<CompletedTrickSnapshot?>(null) }
+    var trickReveal by remember { mutableStateOf<CompletedTrickSnapshot?>(null) }
     var busy by remember { mutableStateOf(false) }
     var issue by remember { mutableStateOf<String?>(null) }
     var unavailable by remember { mutableStateOf(false) }
@@ -64,6 +68,9 @@ internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, p
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { action() }
+                val resolved = result.completedTrick
+                trickReveal = if (view != null && !result.saveFailed && resolved != null && resolved != seenTrick) resolved else null
+                seenTrick = resolved
                 view = result.view
                 botTable = result.botTable
                 saveWarning = result.saveFailed
@@ -88,9 +95,15 @@ internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, p
 
     LaunchedEffect(Unit) { perform { controller.resumeOrStart(preferences.botTable.policy) } }
     LaunchedEffect(view?.revision) { pendingCard = null }
-    LaunchedEffect(view?.revision, busy, issue, saveWarning, preferences.pace, confirmNew) {
+    LaunchedEffect(trickReveal, preferences.pace) {
+        if (trickReveal != null) {
+            holdTrick(preferences.pace.trickRevealMillis)
+            trickReveal = null
+        }
+    }
+    LaunchedEffect(view?.revision, busy, issue, saveWarning, preferences.pace, confirmNew, trickReveal) {
         val current = view
-        if (!busy && !confirmNew && issue == null && !saveWarning && current?.document?.snapshot?.actions?.mode == PlayerActionMode.WAIT) {
+        if (!busy && trickReveal == null && !confirmNew && issue == null && !saveWarning && current?.document?.snapshot?.actions?.mode == PlayerActionMode.WAIT) {
             delay(preferences.pace.delayMillis)
             perform { controller.stepBot(current.revision) }
         }
@@ -118,19 +131,20 @@ internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, p
         GameScreen(
             session = current,
             local = true,
+            localTrickReveal = trickReveal,
             localBotTitle = "PNJ actuels : ${botTable.label}",
             localBotDetails = botTable.description,
             onNewLocalGame = { if (!busy) confirmNew = true },
             biddingState = if (busy) GameBiddingUiState.Submitting else GameBiddingUiState.Idle,
             playCardState = if (busy) GamePlayCardUiState.Submitting else GamePlayCardUiState.Idle,
-            onBiddingAction = { action ->
+            onBiddingAction = if (trickReveal != null) null else { action ->
                 val command = when (action) {
                     is BiddingActionSnapshot.Pass -> PlayerGameCommand.Pass
                     is BiddingActionSnapshot.Take -> PlayerGameCommand.Take(action.suit)
                 }
                 perform { controller.human(current.revision, command) }
             },
-            onPlayCard = { card ->
+            onPlayCard = if (trickReveal != null) null else { card ->
                 if (preferences.confirmCards) pendingCard = current.revision to card
                 else perform { controller.human(current.revision, PlayerGameCommand.PlayCard(card)) }
             },

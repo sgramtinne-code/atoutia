@@ -6,7 +6,13 @@ import org.json.JSONObject
 internal enum class SoloPace(val label: String, val delayMillis: Long) {
     RELAXED("Tranquille", 900),
     NORMAL("Normal", 350),
-    FAST("Rapide", 150),
+    FAST("Rapide", 150);
+
+    val trickRevealMillis: Long get() = when (this) {
+        RELAXED -> 2200L
+        NORMAL -> 1400L
+        FAST -> 800L
+    }
 }
 
 internal enum class SoloBotTable(val label: String, val policy: String, val description: String) {

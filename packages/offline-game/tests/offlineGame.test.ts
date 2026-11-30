@@ -25,6 +25,23 @@ function finish(game: OfflineGame): ReturnType<OfflineGame["frame"]> {
 }
 
 describe("shared-engine offline game", () => {
+  it("exports only public completed cards and preserves their replay-derived result across deals", () => {
+    const game = OfflineGame.start(37);
+    expect(game.frame().completedTrick).toBeNull();
+    for (let step = 0; step < 45 && game.frame().document.snapshot.match.public.dealNumber === 1; step++) {
+      const frame = game.frame();
+      if (frame.document.snapshot.actions.mode === "WAIT") game.stepBot(frame.revision);
+      else game.human(humanCommand(frame), frame.revision);
+    }
+    const frame = game.frame();
+    expect(frame.completedTrick?.trickNumber).toBe(8);
+    expect(frame.completedTrick?.dealNumber).toBe(1);
+    expect(frame.completedTrick?.plays).toHaveLength(4);
+    expect(JSON.stringify(frame.completedTrick)).not.toMatch(/hands|history|baseSeed/);
+    expect(frame.document.snapshot.match.public).not.toHaveProperty("lastCompletedTrick");
+    expect(JSON.parse(frame.save).replay).not.toHaveProperty("lastCompletedTrick");
+    expect(OfflineGame.restore(frame.save).frame()).toEqual(frame);
+  });
   it("restores the previous deal summary from an active save without changing the save format", () => {
     const game = OfflineGame.start(37);
     for (let step = 0; step < 40 && game.frame().document.snapshot.match.public.dealNumber === 1; step++) {

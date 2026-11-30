@@ -1,5 +1,41 @@
 {
   "revision": 309,
+  "completedTrick": {
+    "dealNumber": 9,
+    "trickNumber": 8,
+    "trumpSuit": "DIAMONDS",
+    "winner": "PLAYER_0",
+    "plays": [
+      {
+        "player": "PLAYER_0",
+        "card": {
+          "suit": "DIAMONDS",
+          "rank": "SEVEN"
+        }
+      },
+      {
+        "player": "PLAYER_1",
+        "card": {
+          "suit": "SPADES",
+          "rank": "KING"
+        }
+      },
+      {
+        "player": "PLAYER_2",
+        "card": {
+          "suit": "HEARTS",
+          "rank": "TEN"
+        }
+      },
+      {
+        "player": "PLAYER_3",
+        "card": {
+          "suit": "HEARTS",
+          "rank": "QUEEN"
+        }
+      }
+    ]
+  },
   "document": {
     "formatVersion": 1,
     "engineVersion": "0.1.0",

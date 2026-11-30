@@ -197,3 +197,12 @@ data class PlayerClientSnapshotDocument(
     val snapshot:
         PlayerClientSnapshot,
 )
+
+/** Solo presentation data, copied from the authoritative engine result; absent from online DTOs. */
+internal data class CompletedTrickSnapshot(val dealNumber: Int, val trickNumber: Int, val trumpSuit: CardSuit,
+    val winner: PlayerPosition, val plays: List<PlayedCardSnapshot>) {
+    init {
+        require(dealNumber > 0 && trickNumber in 1..8)
+        require(plays.size == 4 && plays.map { it.player }.toSet().size == 4 && plays.map { it.card }.toSet().size == 4)
+    }
+}

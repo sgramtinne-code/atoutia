@@ -21,6 +21,30 @@ class OfflineSoloControllerTest {
         override fun write(save: String) { if (fail) throw IOException("Full"); value = save }
     }
 
+    @Test fun decodesCompletedTrickFromTheRealBundleAndAcceptsOlderFrames() {
+        val source = JSONObject(fixture("won"))
+        val frame = OfflineFrame.parse(source.toString())
+        val trick = requireNotNull(frame.completedTrick)
+        assertEquals(8, trick.trickNumber)
+        assertEquals(4, trick.plays.size)
+        assertEquals(4, trick.plays.map { it.player }.toSet().size)
+        source.remove("completedTrick")
+        assertNull(OfflineFrame.parse(source.toString()).completedTrick)
+    }
+
+    @Test fun rejectsMalformedCompletedTricksWithoutTouchingTheSave() {
+        fun invalid(change: (JSONObject) -> Unit) {
+            val source = JSONObject(fixture("won"))
+            change(source.getJSONObject("completedTrick"))
+            assertThrows(Exception::class.java) { OfflineFrame.parse(source.toString()) }
+        }
+        invalid { it.put("trickNumber", 9) }
+        invalid { it.put("dealNumber", Int.MAX_VALUE) }
+        invalid { it.put("winner", "PLAYER_4") }
+        invalid { it.put("hiddenHands", JSONObject()) }
+        invalid { val plays = it.getJSONArray("plays"); plays.put(1, plays.getJSONObject(0)) }
+    }
+
     @Test fun startsWithoutAccountAndResumesExistingReplay() {
         val runtime = Runtime(fixture("bid"))
         val store = Store()

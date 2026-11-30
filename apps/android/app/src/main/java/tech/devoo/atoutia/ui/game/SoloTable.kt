@@ -25,6 +25,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,11 +41,11 @@ internal fun PlayerPosition.soloName(): String = when (this) {
 
 @Composable
 internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: GameBiddingUiState,
-    playState: GamePlayCardUiState, onBid: ((BiddingActionSnapshot) -> Unit)?, modifier: Modifier = Modifier) {
+    playState: GamePlayCardUiState, onBid: ((BiddingActionSnapshot) -> Unit)?, modifier: Modifier = Modifier, trickReveal: CompletedTrickSnapshot? = null) {
     val snapshot = session.document.snapshot
     val match = snapshot.match.publicMatch
     val actions = snapshot.actions
-    val current = if (match.phase == DealPhase.BIDDING) match.biddingPlayer else match.currentTrick?.currentPlayer
+    val current = if (trickReveal != null) null else if (match.phase == DealPhase.BIDDING) match.biddingPlayer else match.currentTrick?.currentPlayer
     BoxWithConstraints(modifier.testTag("belote-table")) {
         val compact = maxHeight < 180.dp
         Canvas(Modifier.matchParentSize()) {
@@ -61,10 +63,10 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
             Row(Modifier.fillMaxWidth().height(if (compact) 24.dp else 50.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 listOf(PlayerPosition.PLAYER_1, PlayerPosition.PLAYER_2, PlayerPosition.PLAYER_3).forEach { player ->
-                    SoloSeat(player, match, current, compact, Modifier.weight(1f))
+                    SoloSeat(player, match, current, compact, Modifier.weight(1f), trickReveal == null)
                 }
             }
-            if (match.phase == DealPhase.BIDDING) {
+            if (match.phase == DealPhase.BIDDING && trickReveal == null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("solo-bidding-controls"),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     BeloteCard(match.turnUpCard, Modifier.testTag("bidding-table-status")
@@ -86,27 +88,32 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                 Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     val status = when {
+                        trickReveal != null -> if (trickReveal.winner == session.player) "Vous remportez le pli" else "${trickReveal.winner.soloName()} remporte le pli"
                         busy -> "Validation…"
                         actions.mode == PlayerActionMode.PLAY_CARD -> "À vous de jouer"
                         current == null -> "Préparation du prochain tour"
                         current == session.player -> "Mise à jour de votre tour"
                         else -> "${current.soloName()} joue…"
                     }
-                    Text(status, Modifier.weight(1f).testTag("table-seat-${session.player.name}"),
+                    Text(status, Modifier.weight(1f).testTag("table-seat-${session.player.name}").semantics { liveRegion = LiveRegionMode.Polite },
                         color = AtoutiaClubPalette.cream, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
-                    match.taker?.let {
+                    if (trickReveal != null) Text("Donne ${trickReveal.dealNumber}", Modifier.testTag("solo-trick-reveal"),
+                        color = AtoutiaClubPalette.cream, fontSize = 12.sp, lineHeight = 17.sp)
+                    else match.taker?.let {
                         Text(if (it.matchTeam() == session.player.matchTeam()) "Votre équipe prend" else "Votre équipe défend",
                             Modifier.testTag("solo-contract-chip"), color = AtoutiaClubPalette.cream, fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                    Text("Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.background(AtoutiaClubPalette.raised, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).testTag("table-trick-status"),
+                    Text(if (trickReveal != null) "Pli ${trickReveal.trickNumber} · 4/4" else "Pli · ${match.currentTrick?.plays?.size ?: 0}/4", Modifier.background(AtoutiaClubPalette.raised, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp).testTag("table-trick-status"),
                         color = AtoutiaClubPalette.gold, fontSize = 12.sp, lineHeight = 17.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 24.dp else 40.dp),
                     verticalAlignment = Alignment.Top) {
                     listOf(PlayerPosition.PLAYER_1, PlayerPosition.PLAYER_2, PlayerPosition.PLAYER_3, session.player).forEach { player ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            val card = match.currentTrick?.plays?.firstOrNull { it.player == player }?.card
-                            if (card != null) BeloteCard(card, Modifier.testTag("table-card-${player.name}"), size = BeloteCardSize.SMALL)
+                            val card = (trickReveal?.plays ?: match.currentTrick?.plays)?.firstOrNull { it.player == player }?.card
+                            if (card != null) BeloteCard(card, Modifier.testTag("table-card-${player.name}").then(
+                                if (trickReveal?.winner == player) Modifier.border(3.dp, AtoutiaClubPalette.gold, RoundedCornerShape(8.dp))
+                                    .semantics { stateDescription = "Carte gagnante du pli" } else Modifier), size = BeloteCardSize.SMALL)
                             else Box(Modifier.size(54.dp, 76.dp).border(1.dp, AtoutiaClubPalette.cream.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
                                 .semantics { contentDescription = "${player.soloName()} n’a pas encore joué" }, contentAlignment = Alignment.Center) {
                                 Text("♠", color = AtoutiaClubPalette.cream.copy(alpha = 0.16f), fontSize = 28.sp)
@@ -127,7 +134,7 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
 }
 
 @Composable
-private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current: PlayerPosition?, compact: Boolean, modifier: Modifier) {
+private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current: PlayerPosition?, compact: Boolean, modifier: Modifier, showMarkers: Boolean = true) {
     val portrait = when (player) {
         PlayerPosition.PLAYER_1 -> R.drawable.solo_marcel
         PlayerPosition.PLAYER_2 -> R.drawable.solo_eloise
@@ -135,7 +142,7 @@ private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current
     }
     Row(modifier.padding(horizontal = 4.dp).background(AtoutiaClubPalette.raised, RoundedCornerShape(24.dp)).testTag("table-seat-${player.name}").semantics {
         contentDescription = "${player.soloName()}, ${if (player == PlayerPosition.PLAYER_2) "partenaire" else "adversaire"}, J${player.ordinal + 1}" +
-            (if (match.dealer == player) ", donneur" else "") + (if (match.taker == player) ", preneur" else "") +
+            (if (showMarkers && match.dealer == player) ", donneur" else "") + (if (showMarkers && match.taker == player) ", preneur" else "") +
             (if (current == player) ", à jouer" else "")
     }, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +152,7 @@ private fun SoloSeat(player: PlayerPosition, match: PublicMatchSnapshot, current
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
                 contentScale = ContentScale.Crop)
         }
-        val markers = listOfNotNull(if (match.dealer == player) "D" else null, if (match.taker == player) "P" else null).joinToString(" · ")
+        val markers = listOfNotNull(if (showMarkers && match.dealer == player) "D" else null, if (showMarkers && match.taker == player) "P" else null).joinToString(" · ")
         Column {
             Text(player.soloName() + if (compact) " · ${if (player == PlayerPosition.PLAYER_2) "Alliée" else "Adversaire"}" else "", color = AtoutiaClubPalette.cream,
                 fontSize = if (compact) 11.sp else 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
