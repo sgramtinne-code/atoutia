@@ -1,5 +1,9 @@
 # ATOUTIA — identité visuelle
 
+## Groupes de couleurs dans la main
+
+La main solo regroupe les couleurs dans le bandeau fixe et dans la fenêtre agrandie. L’atout connu est présenté en premier, puis les autres groupes suivent pique, cœur, trèfle, carreau. L’ordre interne de chaque groupe reste celui du snapshot ; il ne constitue pas un classement de force. Les cartes restent séparées, avec leurs cibles et leurs enseignes. Le surlignage signale toujours une carte autorisée, indépendamment de sa position ou de sa couleur. Le regroupement visuel ne change pas les données ni l’action associée à la carte.
+
 ## Résolution visible des plis
 
 En solo, les quatre cartes résolues restent affichées un court instant avant le pli ou la donne suivante. Le texte nomme le gagnant et un contour doré distingue sa carte ; une annonce accessible complète la couleur. L’atout et le numéro de donne sont ceux du pli montré. La durée suit le rythme PNJ choisi, sans changer leur politique. Les cartes de la main restent consultables mais leur sélection est suspendue pendant cette lecture. Le retour reste accessible et aucune animation ne modifie les règles, le score ou le replay.

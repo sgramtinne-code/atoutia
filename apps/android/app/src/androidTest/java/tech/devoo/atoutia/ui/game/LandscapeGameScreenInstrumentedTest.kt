@@ -42,6 +42,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
@@ -657,7 +659,7 @@ class LandscapeGameScreenInstrumentedTest {
             assertTrue("The entire hand belongs below the table", rail.top >= table.bottom)
             val cards = session.document.snapshot.match.hand.map { cardNode(it).getUnclippedBoundsInRoot() }
             cards.forEach { assertTrue(it.right - it.left >= 53.dp && it.bottom - it.top >= 75.dp) }
-            cards.zipWithNext().forEach { (a, b) -> assertTrue("Card targets must not overlap", a.right <= b.left) }
+            cards.sortedBy { it.left }.zipWithNext().forEach { (a, b) -> assertTrue("Card targets must not overlap", a.right <= b.left) }
             for (player in listOf(PlayerPosition.PLAYER_1, PlayerPosition.PLAYER_2, PlayerPosition.PLAYER_3))
                 compose.onNodeWithTag("table-seat-${player.name}", useUnmergedTree = true).assertIsDisplayed()
             for (tag in listOf("hud-own-score-label", "hud-opponent-score-label", "hud-own-score", "hud-opponent-score", "hud-trump", "hud-target")) assertCompleteText(tag)
@@ -673,6 +675,83 @@ class LandscapeGameScreenInstrumentedTest {
         compose.runOnIdle { assertEquals(0, homeCalls); submitted.value = GamePlayCardUiState.Idle }
         for (card in session.document.snapshot.match.hand) cardNode(card).performTouchInput { click() }
         compose.runOnIdle { assertEquals(session.document.snapshot.actions.legalCards, selected) }
+    }
+
+    @Test fun soloGroupsColoursWithoutChangingLegalCardsOrTheSubmittedIdentity() {
+        val original = java.util.Collections.unmodifiableList(listOf(
+            PlayerCard(CardSuit.SPADES, CardRank.SEVEN), PlayerCard(CardSuit.DIAMONDS, CardRank.ACE),
+            PlayerCard(CardSuit.CLUBS, CardRank.KING), PlayerCard(CardSuit.HEARTS, CardRank.TEN),
+            PlayerCard(CardSuit.SPADES, CardRank.ACE), PlayerCard(CardSuit.DIAMONDS, CardRank.SEVEN),
+            PlayerCard(CardSuit.HEARTS, CardRank.QUEEN), PlayerCard(CardSuit.CLUBS, CardRank.EIGHT),
+        ))
+        val originalCopy = original.toList()
+        val legal = listOf(original[3], original[5])
+        val base = fixture()
+        val snapshot = base.document.snapshot
+        fun state(bidding: Boolean, trump: CardSuit?): PlayerGameSession = base.copy(document = base.document.copy(snapshot = snapshot.copy(
+            match = snapshot.match.copy(hand = if (bidding) original.take(5) else original, legalCards = if (bidding) emptyList() else legal,
+                publicMatch = snapshot.match.publicMatch.copy(phase = if (bidding) DealPhase.BIDDING else DealPhase.PLAYING,
+                    trumpSuit = trump, biddingPlayer = if (bidding) base.player else null,
+                    taker = if (bidding) null else snapshot.match.publicMatch.taker,
+                    currentTrick = if (bidding) null else PublicCurrentTrickSnapshot(base.player, emptyList()))),
+            actions = snapshot.actions.copy(mode = if (bidding) PlayerActionMode.BID else PlayerActionMode.PLAY_CARD,
+                legalCards = if (bidding) emptyList() else legal, biddingActions = emptyList()),
+        )))
+        val current = mutableStateOf(state(true, null))
+        val wide = mutableStateOf(true)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(if (wide.value) 820.dp else 640.dp, if (wide.value) 400.dp else 320.dp).testTag("test-viewport")) {
+                        val value = current.value
+                        GameScreen(GameViewState(value.revision, value.player, value.document), local = true,
+                            playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = {})
+                    }
+                }
+            }
+        }
+        fun assertVisualOrder(expected: List<PlayerCard>) {
+            assertHandVisible(current.value)
+            val visual = current.value.document.snapshot.match.hand.sortedBy { cardNode(it).getUnclippedBoundsInRoot().left }
+            assertEquals(expected, visual)
+            assertEquals(originalCopy, original)
+            assertEquals(if (current.value.document.snapshot.actions.mode == PlayerActionMode.BID) emptyList<PlayerCard>() else legal,
+                current.value.document.snapshot.actions.legalCards)
+        }
+        assertVisualOrder(listOf(original[0], original[4], original[3], original[2], original[1]))
+        compose.onNodeWithTag("expand-player-hand").assertDoesNotExist()
+        val expected = listOf(original[3], original[6], original[0], original[4], original[2], original[7], original[1], original[5])
+        for (roomy in listOf(true, false)) {
+            compose.runOnIdle { wide.value = roomy; current.value = state(false, CardSuit.HEARTS) }
+            assertVisualOrder(expected)
+            captureResult(if (roomy) "hand-grouped-wide.png" else "hand-grouped-compact.png")
+            cardNode(original[0]).assertIsNotEnabled().performTouchInput { click() }
+            compose.onNodeWithTag("expand-player-hand").performClick()
+            compose.onNodeWithTag("expanded-${original[3].rank.name}-${original[3].suit.name}").assertIsDisplayed()
+            val grid = compose.onNodeWithTag("expanded-hand-grid")
+            // The first row of the enlarged hand follows the rail; lower rows remain reachable.
+            val first = expected.take(4).map { card -> compose.onNodeWithTag("expanded-${card.rank.name}-${card.suit.name}")
+                .assertIsDisplayed().getUnclippedBoundsInRoot() }
+            first.zipWithNext().forEach { (left, right) -> assertTrue(left.left < right.left) }
+            if (roomy) {
+                compose.waitForIdle()
+                val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+                val bitmap = compose.onNodeWithTag("expanded-hand").captureToImage().asAndroidBitmap()
+                File(directory, "hand-grouped-expanded.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            }
+            val target = original[5]
+            grid.performScrollToNode(hasTestTag("expanded-${target.rank.name}-${target.suit.name}"))
+            compose.onNodeWithTag("expanded-${target.rank.name}-${target.suit.name}").performClick()
+            compose.onNodeWithTag("expanded-hand").assertDoesNotExist()
+            compose.runOnIdle {
+                assertEquals(if (roomy) 1 else 2, selected.size)
+                org.junit.Assert.assertSame(target, selected.last())
+            }
+        }
+        compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
+        cardNode(original[3]).performTouchInput { click() }
+        compose.runOnIdle { assertEquals(2, selected.size); assertEquals(originalCopy, original) }
     }
 
     @Test fun redesignedSoloShowsEveryBidWithoutScrollingAndBlocksBusyActions() {

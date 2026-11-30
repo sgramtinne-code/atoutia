@@ -25,6 +25,8 @@ import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
 import tech.devoo.atoutia.ui.theme.AtoutiaSpade
 import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
 
+private val soloSuitGroups = listOf(CardSuit.SPADES, CardSuit.HEARTS, CardSuit.CLUBS, CardSuit.DIAMONDS)
+
 /** A local scene, with no dependency on a network session or a second rules engine. */
 @Composable
 internal fun SoloGameScreen(
@@ -48,6 +50,10 @@ internal fun SoloGameScreen(
     val match = snapshot.match
     val publicMatch = match.publicMatch
     val actions = snapshot.actions
+    // Stable presentation groups only: preserve each suit's original order and card identities.
+    val groupedHand = remember(match.hand, publicMatch.trumpSuit) {
+        match.hand.sortedBy { if (it.suit == publicMatch.trumpSuit) -1 else soloSuitGroups.indexOf(it.suit) }
+    }
     val completed = publicMatch.score.completed
     val busy = biddingState is GameBiddingUiState.Submitting || playCardState is GamePlayCardUiState.Submitting
     var expanded by remember(session.player, publicMatch.dealNumber) { mutableStateOf(false) }
@@ -56,7 +62,7 @@ internal fun SoloGameScreen(
         (trickReveal == null || trickReveal.dealNumber == publicMatch.dealNumber)
     val home = if (completed) onHome else onReturnToHome
     BackHandler(enabled = !completed && onReturnToHome != null) { if (!busy) onReturnToHome?.invoke() }
-    if (expanded && canExpand) ExpandedBeloteHand(match.hand, actions.legalCards,
+    if (expanded && canExpand) ExpandedBeloteHand(groupedHand, actions.legalCards,
         actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, onPlayCard, onClose = { expanded = false })
     if (options) SoloOptions(session, botTitle, botDetails, busy,
         onClose = { options = false }, onNewGame = onNewGame?.let { callback -> { options = false; callback() } })
@@ -77,7 +83,7 @@ internal fun SoloGameScreen(
                 onReplay?.let { AtoutiaActionButton("Rejouer", it, Modifier.fillMaxWidth().testTag("match-replay"), primary = true) }
             } else {
                 SoloTable(session, busy, biddingState, playCardState, onBiddingAction, Modifier.weight(1f).fillMaxWidth(), trickReveal)
-                if (match.hand.isNotEmpty() && (trickReveal == null || trickReveal.dealNumber == publicMatch.dealNumber)) SoloHandRail(match.hand, actions.legalCards,
+                if (match.hand.isNotEmpty() && (trickReveal == null || trickReveal.dealNumber == publicMatch.dealNumber)) SoloHandRail(groupedHand, actions.legalCards,
                     actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, handSize, onPlayCard)
             }
         }
