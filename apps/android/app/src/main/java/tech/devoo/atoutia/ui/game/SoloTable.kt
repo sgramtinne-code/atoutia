@@ -88,7 +88,7 @@ internal fun SoloTable(session: GameViewState, busy: Boolean, biddingState: Game
                 Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     val status = when {
-                        trickReveal != null -> "${trickReveal.winner.soloName()} remporte le pli"
+                        trickReveal != null -> if (trickReveal.winner == session.player) "Vous remportez le pli" else "${trickReveal.winner.soloName()} remporte le pli"
                         busy -> "Validation…"
                         actions.mode == PlayerActionMode.PLAY_CARD -> "À vous de jouer"
                         current == null -> "Préparation du prochain tour"

@@ -109,7 +109,7 @@ class SoloTrickReadingInstrumentedTest {
             play(fixture.card)
             waitFor("solo-trick-reveal")
             val trick = requireNotNull(fixture.after.completedTrick)
-            compose.onNodeWithText("${trick.winner.soloName()} remporte le pli").assertIsDisplayed()
+            compose.onNodeWithText(if (trick.winner == PlayerPosition.PLAYER_0) "Vous remportez le pli" else "${trick.winner.soloName()} remporte le pli").assertIsDisplayed()
             for (player in PlayerPosition.entries) compose.onNodeWithTag("table-card-${player.name}").assertIsDisplayed()
             compose.onNodeWithTag("table-trick-status").assertTextEquals("Pli ${trick.trickNumber} · 4/4")
             val saved = store.read()
