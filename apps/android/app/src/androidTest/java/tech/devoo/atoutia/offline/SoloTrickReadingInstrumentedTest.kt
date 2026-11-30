@@ -179,6 +179,7 @@ class SoloTrickReadingInstrumentedTest {
             compose.onNodeWithTag("solo-trick-reveal").assertDoesNotExist()
             assertEquals(1, holds.get())
             compose.onNodeWithTag("solo-home").performClick()
+            compose.onNodeWithText("Table fermée").assertIsDisplayed()
             assertEquals(2, closes.get())
         } finally { gate.complete(Unit) }
     }
