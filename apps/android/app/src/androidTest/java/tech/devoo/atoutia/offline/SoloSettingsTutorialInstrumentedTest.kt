@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -157,7 +158,7 @@ class SoloSettingsTutorialInstrumentedTest {
         assertEquals(0, starts.get())
         compose.onNodeWithText("Tutoriel").performClick()
         compose.onNodeWithTag("tutorial-title").assertTextEquals(beloteLessons.first().title)
-        compose.onNodeWithText("Retour à l’accueil").performScrollTo().performClick()
+        compose.onNodeWithText("Retour à l’accueil").assertIsDisplayed().performClick()
         compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
     }
 
@@ -310,6 +311,125 @@ class SoloSettingsTutorialInstrumentedTest {
             release.countDown()
             compose.runOnIdle { visible.value = false }
         }
+    }
+
+    private fun captureTutorial(name: String) {
+        compose.waitForIdle()
+        val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+        val bitmap = compose.onNodeWithTag("tutorial-viewport").captureToImage().asAndroidBitmap()
+        File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
+    @Test fun clubTutorialKeepsReturnFixedAndCompleteAnswersReachableAtLargeText() {
+        landscape()
+        val scenario = mutableIntStateOf(0)
+        val homes = AtomicInteger()
+        compose.setContent {
+            val index = scenario.intValue
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, if (index == 2) 2f else 1.3f)) {
+                AtoutiaTheme(darkTheme = index == 1) {
+                    Box(Modifier.requiredSize(if (index == 0) 820.dp else 640.dp, if (index == 0) 400.dp else 320.dp)
+                        .testTag("tutorial-viewport")) {
+                        key(index) { BeloteTutorialScreen(onHome = { homes.incrementAndGet() }) }
+                    }
+                }
+            }
+        }
+        val names = listOf("tutorial-club-wide.png", "tutorial-club-compact.png", "tutorial-club-large-text.png")
+        for (index in 0..2) {
+            compose.runOnIdle { scenario.intValue = index }
+            val viewport = compose.onNodeWithTag("tutorial-viewport").getUnclippedBoundsInRoot()
+            val header = compose.onNodeWithTag("club-reading-header").getUnclippedBoundsInRoot()
+            val back = compose.onNodeWithTag("club-reading-back").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(back.left >= viewport.left && back.right <= viewport.right && back.top >= viewport.top && back.bottom <= viewport.bottom)
+            assertTrue(back.right - back.left >= 48.dp && back.bottom - back.top >= 48.dp)
+            compose.onNodeWithTag("tutorial-title").assertIsDisplayed().assertTextEquals(beloteLessons.first().title)
+            captureTutorial(names[index])
+            compose.onNodeWithTag("tutorial-previous").performScrollTo().assertIsNotEnabled()
+            for (choice in 0..2) {
+                val node = compose.onNodeWithTag("tutorial-answer-$choice").performScrollTo().assertIsDisplayed().assertHasClickAction()
+                val bounds = node.getUnclippedBoundsInRoot()
+                assertTrue(bounds.right - bounds.left >= 48.dp && bounds.bottom - bounds.top >= 48.dp)
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithTag("tutorial-answer-$choice-label", useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertFalse(layout.didOverflowHeight)
+                assertEquals(layout.layoutInput.text.length, layout.getLineEnd(layout.lineCount - 1))
+                assertTrue((0 until layout.lineCount).all { !layout.isLineEllipsized(it) })
+            }
+            compose.onNodeWithTag("tutorial-answer-1").performScrollTo().performClick().assertIsSelected()
+            compose.onNodeWithTag("tutorial-feedback").performScrollTo().assertTextContains("Essaie encore.", substring = true)
+            compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsNotEnabled()
+            if (index == 0) captureTutorial("tutorial-club-feedback.png")
+            compose.onNodeWithTag("tutorial-answer-0").performScrollTo().performClick().assertIsSelected()
+            compose.onNodeWithTag("tutorial-answer-1").assertIsNotSelected()
+            compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithTag("tutorial-title").performScrollTo().assertTextEquals(beloteLessons[1].title)
+            compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("tutorial-answer-0").assertIsNotSelected()
+            compose.onNodeWithTag("tutorial-previous").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithTag("tutorial-title").performScrollTo().assertTextEquals(beloteLessons.first().title)
+            compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsNotEnabled()
+            assertEquals(header, compose.onNodeWithTag("club-reading-header").getUnclippedBoundsInRoot())
+            assertEquals(back, compose.onNodeWithTag("club-reading-back").assertIsDisplayed().getUnclippedBoundsInRoot())
+        }
+        assertEquals(0, homes.get())
+        compose.onNodeWithTag("club-reading-back").performClick()
+        assertEquals(1, homes.get())
+    }
+
+    @Test fun tutorialRestoresItsLessonAndAnswerAndTeachesTheProductionSoloAction() {
+        landscape()
+        val services = AtomicInteger()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                AtoutiaTheme {
+                    Box(Modifier.requiredSize(820.dp, 400.dp).testTag("tutorial-viewport")) {
+                        GameModeHost(initialMode = "LEARN", onlineEnabled = false,
+                            controllerFactory = { services.incrementAndGet(); error("No tutorial runtime") },
+                            statisticsLoader = { services.incrementAndGet(); error("No tutorial statistics") },
+                            preferencesLoader = { services.incrementAndGet(); error("No tutorial preferences") },
+                            preferencesWriter = { services.incrementAndGet(); error("No tutorial writes") },
+                            onlineContent = { services.incrementAndGet(); error("No tutorial network") })
+                    }
+                }
+            }
+        }
+        for (index in 0..1) {
+            compose.onNodeWithTag("tutorial-answer-${beloteLessons[index].correct}").performScrollTo().performClick()
+            compose.onNodeWithTag("tutorial-next").performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("tutorial-answer-0").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("tutorial-title").performScrollTo().assertTextEquals(beloteLessons[2].title)
+        compose.onNodeWithTag("tutorial-answer-0").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("tutorial-answer-2").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("tutorial-answer-2").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsEnabled().performClick()
+        for (index in 3..beloteLessons.lastIndex) {
+            compose.onNodeWithTag("tutorial-title").performScrollTo().assertTextEquals(beloteLessons[index].title)
+            if (index == beloteLessons.lastIndex) {
+                compose.onNodeWithTag("tutorial-lesson-text").assertTextContains("Jouer en solo", substring = true)
+                compose.onNodeWithTag("tutorial-answer-0").performScrollTo().assertTextContains("Toucher Jouer en solo")
+                captureTutorial("tutorial-club-last.png")
+            }
+            compose.onNodeWithTag("tutorial-answer-${beloteLessons[index].correct}").performScrollTo().performClick()
+            compose.onNodeWithTag("tutorial-next").performScrollTo().assertIsEnabled().performClick()
+        }
+        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
+        compose.onNodeWithText("Jouer en solo").assertIsDisplayed()
+        assertEquals(0, services.get())
+        compose.onNodeWithText("Tutoriel").performClick()
+        compose.onNodeWithTag("tutorial-title").assertTextEquals(beloteLessons.first().title)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
+        assertEquals(0, services.get())
     }
 
     private fun checkCardPlay(confirm: Boolean) {

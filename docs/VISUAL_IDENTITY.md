@@ -1,5 +1,11 @@
 # ATOUTIA — identité visuelle
 
+## Apprendre au club
+
+Le tutoriel conserve la palette sombre du club et une lecture ivoire/vert doux. Une bordure dorée distingue la leçon ; l’exercice a son panneau et des réponses entières sélectionnables, sans texte tronqué. Le choix actif associe contour et bouton radio. Une réponse juste ou fausse produit une explication textuelle annoncée aux lecteurs d’écran ; la couleur ne porte pas seule cette information.
+
+Le retour reste fixe. En paysage large, leçon et exercice défilent indépendamment ; un écran compact ou à texte augmenté utilise une colonne. Précédent et Suivant/Terminer suivent l’exercice, avec cibles de 48 dp minimum. Le chapitre courant sur sept reste dans le bandeau. La présentation ne démarre pas de partie et le dernier chapitre nomme l’action solo réellement visible au menu.
+
 ## Résultats et progression du club
 
 Les statistiques et le profil solo partagent le fond vert nuit, les panneaux verts et l’ivoire du club. Le panneau principal est souligné d’or ; les textes secondaires restent contrastés. Le bilan sépare les compteurs et le dernier résultat ; les objectifs disposent chacun d’une progression et d’un statut textuel « Accompli » ou « En cours », sans dépendre uniquement de la couleur.

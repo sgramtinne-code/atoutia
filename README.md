@@ -1,5 +1,15 @@
 # ATOUTIA
 
+## Tutoriel aux couleurs du club — 30 novembre 2026
+
+Le tutoriel rejoint l’accueil, la table, les paramètres et le profil : vert nuit, ivoire et or, leçon mise en avant, question séparée et réponses entières sélectionnables avec rôle radio. Un statut textuel et une annonce accessible accompagnent une réponse correcte ou incorrecte. Le retour reste fixe ; deux panneaux défilants indépendants sont utilisés en paysage large, une colonne sur écran compact ou à texte augmenté. Le titre indique la leçon sur sept, y compris à texte 200 %.
+
+Les sept leçons gardent leurs règles documentaires 0.1.3 et leurs réponses attendues. Le dernier chapitre cite « Jouer en solo » dans le parcours de production ; le menu de développement online opt-in garde son libellé historique. Suivant/Terminer exige toujours une bonne réponse, Précédent reste disponible après la première leçon, un changement de leçon remet la réponse et le défilement à zéro. La leçon et la réponse utilisent toujours rememberSaveable. Aucun accès aux statistiques, préférences, replay, runtime ou réseau n’est ajouté.
+
+Deux tests instrumentés supplémentaires couvrent le retour fixe, les cibles de 48 dp, les textes complets à 820 × 400/640 × 320 dp et texte 1,3/2, la sélection, la navigation et la restauration d’une bonne ou mauvaise réponse. Le parcours complet existant reste actif. Attendus : 9 paramètres/tutoriel, 6 profil, 31 paysage, 5 visuels, 90 instrumentés et 52 captures synthétiques. Le SHA final et les résultats réels sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-tutorial). Aucun essai appareil assistant revendiqué ; les observations privées restent hors du dépôt.
+
+Socle `30e78cf` (PR nº 66), trois contrôles après fusion réussis : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46303406881), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46303407070), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46303406887). Backend, online, diffusion et entraînement GPU restent en pause. Après livraison : ouvrir Tutoriel, choisir une mauvaise puis une bonne réponse, avancer, revenir au menu et reprendre le solo ; aucune nouvelle partie ni partie complète imposée. Ensuite : confort et lisibilité des transitions de partie.
+
 ## Statistiques et profil aux couleurs du club — 29 novembre 2026
 
 Les statistiques solo et le profil adoptent le vert nuit, l’ivoire et l’or du club. Le bilan distingue les compteurs et la dernière partie ; le profil met en avant le palier, sa progression et les six objectifs. Le retour reste fixe et accessible pendant le défilement et la lecture. Sur paysage large, le profil dispose de deux panneaux défilants indépendants ; un écran compact ou à texte augmenté utilise une colonne. À texte 200 %, les titres courts réservent la place aux résultats.
