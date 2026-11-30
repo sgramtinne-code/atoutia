@@ -63,7 +63,7 @@ internal fun SoloGameScreen(
     val home = if (completed) onHome else onReturnToHome
     BackHandler(enabled = !completed && onReturnToHome != null) { if (!busy) onReturnToHome?.invoke() }
     if (expanded && canExpand) ExpandedBeloteHand(groupedHand, actions.legalCards,
-        actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, onPlayCard, onClose = { expanded = false })
+        actions.mode == PlayerActionMode.PLAY_CARD && trickReveal == null, busy, onPlayCard, onClose = { expanded = false }, clubStyle = true)
     if (options) SoloOptions(session, botTitle, botDetails, busy,
         onClose = { options = false }, onNewGame = onNewGame?.let { callback -> { options = false; callback() } })
 

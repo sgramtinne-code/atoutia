@@ -1,5 +1,15 @@
 # ATOUTIA — Directives de travail
 
+## Main agrandie solo aux couleurs du club — 30 novembre 2026
+
+La fenêtre Main ↗ du solo utilise désormais les panneaux vert nuit, le texte ivoire et les accents dorés du club. Le pique de marque et le nombre de cartes complètent son bandeau ; Fermer garde une cible de 48 dp et reste fixe pendant le défilement. Une à quatre cartes sont centrées horizontalement et verticalement dans la zone disponible. Les grandes mains conservent leur grille adaptable et défilante. L’ordre regroupé par couleur reste partagé avec le bandeau de partie.
+
+Ce rendu est activé explicitement par la scène solo. La fenêtre partagée garde son thème système et sa grille historique pour le code online conservé. La politique des icônes système cible la fenêtre de dialogue active et restaure sa valeur à la fermeture. Les cartes gardent leurs dimensions, papier et encres. Sélection, actions autorisées, protection pendant un envoi, mise à jour du tour et fermeture restent gérées par les mêmes conditions et callbacks. Aucun changement de moteur, bundle, PNJ, stockage ou préférences.
+
+Un scénario instrumenté supplémentaire vérifie une, deux, quatre et huit cartes, le centrage des petites mains, la surface sombre sous thème système clair, le retour fixe et ses cibles, puis les transitions jouer/attendre/envoi en cours et la soumission unique de la bonne carte. Les tests existants de regroupement, de grande grille, de lecture des plis et de fermeture restent actifs. Attendus : 33 paysage, 95 instrumentés, 61 captures synthétiques et 272 JVM. Le SHA final et les résultats réels sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-hand-dialog). Aucun essai appareil assistant revendiqué ni observation privée publiée.
+
+Socle `81780ab` (PR nº 69), trois CI après fusion réussies : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46467251600), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46467251655), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46467251661). Backend, online, diffusion et entraînement GPU restent en pause. Après livraison : reprendre le solo, ouvrir Main ↗, fermer puis rouvrir et jouer une carte autorisée ; vérifier les petites mains lorsqu’elles se présentent naturellement, sans nouvelle partie ni partie complète imposée.
+
 ## Main solo regroupée par couleur — 30 novembre 2026
 
 Les cartes solo sont regroupées par couleur dans le bandeau et dans la main agrandie. L’atout connu passe en tête ; les autres groupes suivent pique, cœur, trèfle, carreau. Sans atout, ce même ordre visuel est utilisé aux enchères. À l’intérieur d’une couleur, l’ordre fourni par le moteur est conservé : ce regroupement ne prétend pas classer la force des cartes.
