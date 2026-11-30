@@ -1,5 +1,15 @@
 # ATOUTIA — bilan global, exigences et feuille de route
 
+## Main solo regroupée par couleur — 30 novembre 2026
+
+Les cartes solo sont regroupées par couleur dans le bandeau et dans la main agrandie. L’atout connu passe en tête ; les autres groupes suivent pique, cœur, trèfle, carreau. Sans atout, ce même ordre visuel est utilisé aux enchères. À l’intérieur d’une couleur, l’ordre fourni par le moteur est conservé : ce regroupement ne prétend pas classer la force des cartes.
+
+Une copie stable et mémorisée de la main est utilisée uniquement par la présentation. Nombre, identité, ensemble des cartes autorisées, commandes et ordre des enchères restent conservés. La liste du snapshot n’est pas modifiée. Aucun changement des règles, du bundle, des décisions PNJ, des sauvegardes ou des préférences. Le parcours online garde sa présentation existante.
+
+Un scénario instrumenté supplémentaire couvre les groupes à 640 × 320 et 820 × 400 dp/texte 1,3, le passage enchères/atout connu, la cohérence avec la main agrandie et l’identité exacte de la carte soumise. Les cartes interdites et l’envoi en cours restent bloqués. L’ancienne assertion des cibles séparées utilise désormais l’ordre des positions affichées ; son contrôle de non-chevauchement est conservé. Attendus : 32 paysage, 94 instrumentés, 59 captures synthétiques et 272 JVM. Le SHA final et les résultats réels sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-hand-grouping). Aucun essai appareil assistant revendiqué ni observation privée publiée.
+
+Socle `5ccc1c7` (PR nº 68), code validé avant fusion : 614 moteur, 643 backend, 28 offline, 272 JVM et 93 instrumentés. Les résultats des contrôles après fusion sont consignés dans la [PR nº 68](https://github.com/sgramtinne-code/atoutia/pull/68). Backend, online, diffusion et entraînement GPU restent en pause. Après livraison : reprendre le solo, vérifier les groupes de couleurs et l’atout en tête, ouvrir Main ↗ et jouer une carte autorisée, puis revenir et reprendre ; aucune nouvelle partie ni partie complète imposée.
+
 ## Lecture du pli terminé en solo — 30 novembre 2026
 
 Les quatre cartes du pli résolu restent brièvement sur la table ; le gagnant est nommé et sa carte bordée d’or. L’affichage dure 2,2 s en Tranquille, 1,4 s en Normal et 0,8 s en Rapide. Durant cette présentation, aucune carte ou enchère n’est envoyée et les PNJ attendent ; accueil, main en lecture seule et options restent disponibles. À la huitième levée, la nouvelle donne ou le résultat final attend la fin de cet affichage. L’atout affiché reste celui du pli montré ; les nouvelles cartes n’apparaissent qu’ensuite.
