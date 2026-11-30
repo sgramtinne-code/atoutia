@@ -1379,8 +1379,22 @@ var AtoutiaOffline = (() => {
     }
     const dealPlay = applyDealMachineCardPlay(state.currentDeal, player, card, resolveMatchRulesVersion(state.rulesVersion));
     const history = appendCardPlayHistoryEvent(state.history, state.dealNumber, player, card);
+    const completed = dealPlay.state.trickSequence?.completedTricks ?? [];
+    const previousCount = state.currentDeal.trickSequence?.completedTricks.length ?? 0;
+    const resolved = completed.length > previousCount ? completed[completed.length - 1] : void 0;
+    const lastCompletedTrick = resolved ? Object.freeze({
+      dealNumber: state.dealNumber,
+      trickNumber: completed.length,
+      trumpSuit: state.currentDeal.trumpSuit,
+      winner: resolved.winner.player,
+      plays: Object.freeze(resolved.trick.plays.map((play) => Object.freeze({
+        player: play.player,
+        card: Object.freeze({ suit: play.card.suit, rank: play.card.rank })
+      })))
+    }) : state.lastCompletedTrick;
     const stateWithAction = Object.freeze({
       ...state,
+      ...lastCompletedTrick ? { lastCompletedTrick } : {},
       currentDeal: dealPlay.state,
       history
     });
@@ -2040,6 +2054,7 @@ var AtoutiaOffline = (() => {
       const document = createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER);
       return {
         revision: this.state.history.length,
+        completedTrick: this.state.lastCompletedTrick ?? null,
         document: { ...document, snapshot: withDealSummary(document.snapshot, this.state) },
         save: JSON.stringify({ formatVersion: OFFLINE_SAVE_VERSION, botPolicy: this.botPolicy, replay: createMatchReplayDocument(this.state) })
       };

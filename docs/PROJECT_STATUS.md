@@ -1,5 +1,15 @@
 # ATOUTIA — bilan global, exigences et feuille de route
 
+## Lecture du pli terminé en solo — 30 novembre 2026
+
+Les quatre cartes du pli résolu restent brièvement sur la table ; le gagnant est nommé et sa carte bordée d’or. L’affichage dure 2,2 s en Tranquille, 1,4 s en Normal et 0,8 s en Rapide. Durant cette présentation, aucune carte ou enchère n’est envoyée et les PNJ attendent ; accueil, main en lecture seule et options restent disponibles. À la huitième levée, la nouvelle donne ou le résultat final attend la fin de cet affichage. L’atout affiché reste celui du pli montré ; les nouvelles cartes n’apparaissent qu’ensuite.
+
+Le moteur conserve une copie publique de son résultat autoritaire (donne, numéro, atout, gagnant et quatre cartes jouées), reconstruite par replay. Seule l’enveloppe locale du bundle l’expose ; les DTO HTTP/online restent inchangés. Android valide sa structure sans recalculer de règle ou de point. Le résultat est sauvegardé normalement avant la pause visuelle ; aucune commande d’acquittement ni écriture n’est ajoutée à son expiration. La reprise initialise le résultat déjà vu sans rejouer la pause. Une sortie dispose le runtime et annule la continuation. Une erreur de sauvegarde garde sa priorité et n’entraîne pas de réexécution du coup. Les formats, politiques PNJ, règles versionnées et empreintes des replays restent conservés.
+
+Deux tests moteur, un test offline et deux tests JVM supplémentaires vérifient le résultat, le huitième pli, la fin de match, les replays et le décodage ancien/invalide. Trois instrumentés supplémentaires couvrent le pli réel, les taps bloqués même dans la main agrandie, la reprise, la sortie pendant la pause et l’affichage final. Attendus : 614 moteur, 643 backend, 28 offline, 272 JVM, 93 instrumentés et 56 captures synthétiques. Le SHA final et les résultats réels sont consignés dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-trick-reading). Aucun essai appareil assistant revendiqué ni observation privée publiée.
+
+Socle `fc92750` (PR nº 67), trois contrôles après fusion réussis : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46360731328), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46360731243), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46360731332). Backend, online, diffusion et entraînement GPU restent en pause. Après livraison : reprendre le solo, jouer quelques plis et vérifier les quatre cartes/gagnant avant la suite, puis revenir à l’accueil et reprendre ; aucune nouvelle partie ni partie complète imposée.
+
 ## Tutoriel aux couleurs du club — 30 novembre 2026
 
 Le tutoriel rejoint l’accueil, la table, les paramètres et le profil : vert nuit, ivoire et or, leçon mise en avant, question séparée et réponses entières sélectionnables avec rôle radio. Un statut textuel et une annonce accessible accompagnent une réponse correcte ou incorrecte. Le retour reste fixe ; deux panneaux défilants indépendants sont utilisés en paysage large, une colonne sur écran compact ou à texte augmenté. Le titre indique la leçon sur sept, y compris à texte 200 %.

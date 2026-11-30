@@ -130,11 +130,12 @@ internal fun GameScreen(
     localBotTitle: String? = null,
     localBotDetails: String? = null,
     onNewLocalGame: (() -> Unit)? = null,
+    localTrickReveal: tech.devoo.atoutia.network.game.CompletedTrickSnapshot? = null,
 ) {
     if (local) {
         SoloGameScreen(session, biddingState, playCardState, onBiddingAction, onPlayCard,
             onReplay, onHistory, onHome, onReturnToHome, localBotTitle, localBotDetails,
-            onNewLocalGame, modifier)
+            onNewLocalGame, modifier, localTrickReveal)
         return
     }
     val document =

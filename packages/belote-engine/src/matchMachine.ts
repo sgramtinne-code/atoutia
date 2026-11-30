@@ -1,3 +1,5 @@
+import type { PlayedCard } from "./trick.js";
+import type { Suit } from "./cards.js";
 import type { BiddingAction } from "./bidding.js";
 import type { Card } from "./cards.js";
 import { createPublicDealSummary, type PublicDealSummary } from "./publicDealSummary.js";
@@ -34,7 +36,17 @@ import {
   type MatchRulesVersion,
 } from "./matchRulesVersion.js";
 
+/** Public cards and authoritative winner of the most recently resolved trick. Derived again by replay. */
+export interface CompletedMatchTrick {
+  readonly dealNumber: number;
+  readonly trickNumber: number;
+  readonly trumpSuit: Suit;
+  readonly winner: PlayerPosition;
+  readonly plays: readonly PlayedCard[];
+}
+
 export interface MatchMachineState {
+  readonly lastCompletedTrick?: CompletedMatchTrick;
   readonly lastDealSummary?: PublicDealSummary;
   readonly rulesVersion?: MatchRulesVersion;
   readonly baseSeed: number;
@@ -241,9 +253,22 @@ export function applyMatchCardPlay(
       card,
     );
 
+  const completed = dealPlay.state.trickSequence?.completedTricks ?? [];
+  const previousCount = state.currentDeal.trickSequence?.completedTricks.length ?? 0;
+  const resolved = completed.length > previousCount ? completed[completed.length - 1] : undefined;
+  const lastCompletedTrick = resolved ? Object.freeze({
+    dealNumber: state.dealNumber,
+    trickNumber: completed.length,
+    trumpSuit: state.currentDeal.trumpSuit!,
+    winner: resolved.winner.player,
+    plays: Object.freeze(resolved.trick.plays.map((play) => Object.freeze({
+      player: play.player, card: Object.freeze({ suit: play.card.suit, rank: play.card.rank }),
+    }))),
+  }) : state.lastCompletedTrick;
   const stateWithAction =
     Object.freeze({
       ...state,
+      ...(lastCompletedTrick ? { lastCompletedTrick } : {}),
       currentDeal: dealPlay.state,
       history,
     });

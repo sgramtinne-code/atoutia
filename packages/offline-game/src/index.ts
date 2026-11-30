@@ -94,6 +94,7 @@ export class OfflineGame {
     const document = createPlayerClientSnapshotDocument(this.state, HUMAN_PLAYER);
     return {
       revision: this.state.history.length,
+      completedTrick: this.state.lastCompletedTrick ?? null,
       document: { ...document, snapshot: withDealSummary(document.snapshot, this.state) },
       save: JSON.stringify({ formatVersion: OFFLINE_SAVE_VERSION, botPolicy: this.botPolicy, replay: createMatchReplayDocument(this.state) }),
     };

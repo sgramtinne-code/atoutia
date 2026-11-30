@@ -1,5 +1,9 @@
 # ATOUTIA — identité visuelle
 
+## Résolution visible des plis
+
+En solo, les quatre cartes résolues restent affichées un court instant avant le pli ou la donne suivante. Le texte nomme le gagnant et un contour doré distingue sa carte ; une annonce accessible complète la couleur. L’atout et le numéro de donne sont ceux du pli montré. La durée suit le rythme PNJ choisi, sans changer leur politique. Les cartes de la main restent consultables mais leur sélection est suspendue pendant cette lecture. Le retour reste accessible et aucune animation ne modifie les règles, le score ou le replay.
+
 ## Apprendre au club
 
 Le tutoriel conserve la palette sombre du club et une lecture ivoire/vert doux. Une bordure dorée distingue la leçon ; l’exercice a son panneau et des réponses entières sélectionnables, sans texte tronqué. Le choix actif associe contour et bouton radio. Une réponse juste ou fausse produit une explication textuelle annoncée aux lecteurs d’écran ; la couleur ne porte pas seule cette information.
