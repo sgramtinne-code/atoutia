@@ -726,7 +726,7 @@ class LandscapeGameScreenInstrumentedTest {
             compose.runOnIdle { wide.value = roomy; current.value = state(false, CardSuit.HEARTS) }
             assertVisualOrder(expected)
             captureResult(if (roomy) "hand-grouped-wide.png" else "hand-grouped-compact.png")
-            cardNode(original[0]).assertHasNoClickAction().performTouchInput { click() }
+            cardNode(original[0]).assertIsNotEnabled().performTouchInput { click() }
             compose.onNodeWithTag("expand-player-hand").performClick()
             compose.onNodeWithTag("expanded-${original[3].rank.name}-${original[3].suit.name}").assertIsDisplayed()
             val grid = compose.onNodeWithTag("expanded-hand-grid")
