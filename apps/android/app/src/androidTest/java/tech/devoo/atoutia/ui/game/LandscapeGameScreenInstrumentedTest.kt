@@ -664,12 +664,19 @@ class LandscapeGameScreenInstrumentedTest {
             compose.runOnIdle { largeText.value = enlarged }
             val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
             compose.onNodeWithTag("solo-options").performClick()
+            val titleLayout = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("solo-options-title").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(titleLayout) }
+            assertEquals(if (enlarged) 2f else 1.3f, titleLayout.single().layoutInput.density.fontScale, 0.001f)
             val close = compose.onNodeWithTag("solo-options-close").assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue(close.right - close.left >= 48.dp && close.bottom - close.top >= 48.dp)
             compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed().assertTextEquals("Votre équipe prend")
             captureDialog("solo-options-dialog", if (enlarged) "table-options-club-large-text.png" else "table-options-club-wide.png")
             compose.onNodeWithTag("open-deal-summary").performScrollTo().performClick()
             compose.onNodeWithTag("deal-summary-outcome").assertIsDisplayed().assertTextEquals("Votre équipe réussit le contrat")
+            val outcomeLayout = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("deal-summary-outcome").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(outcomeLayout) }
+            assertEquals(if (enlarged) 2f else 1.3f, outcomeLayout.single().layoutInput.density.fontScale, 0.001f)
             if (!enlarged) captureDialog("deal-summary-dialog", "deal-summary-club.png")
             val summaryClose = compose.onNodeWithTag("close-deal-summary").assertIsDisplayed().getUnclippedBoundsInRoot()
             compose.onNodeWithTag("deal-awarded-own").performScrollTo().assertIsDisplayed().assertTextEquals("Votre équipe : +100")

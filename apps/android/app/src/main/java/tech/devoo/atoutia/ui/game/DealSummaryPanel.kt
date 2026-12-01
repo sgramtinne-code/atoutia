@@ -15,12 +15,14 @@ import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,12 +39,15 @@ import tech.devoo.atoutia.network.room.PlayerPosition
 @Composable
 internal fun DealSummaryButton(localPlayer: PlayerPosition, summary: PublicDealSummary, clubStyle: Boolean = false) {
     var open by remember(localPlayer, summary) { mutableStateOf(false) }
+    val density = LocalDensity.current
     AtoutiaActionButton(label = "Bilan de la donne ${summary.dealNumber}", onClick = { open = true },
         modifier = Modifier.fillMaxWidth().testTag("open-deal-summary"))
     if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        if (clubStyle) AtoutiaClubTheme {
-            AtoutiaClubSystemBars()
-            DealSummaryContent(localPlayer, summary) { open = false }
+        if (clubStyle) CompositionLocalProvider(LocalDensity provides density) {
+            AtoutiaClubTheme {
+                AtoutiaClubSystemBars()
+                DealSummaryContent(localPlayer, summary) { open = false }
+            }
         } else DealSummaryContent(localPlayer, summary) { open = false }
     }
 }
