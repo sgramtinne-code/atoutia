@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +34,6 @@ import tech.devoo.atoutia.network.game.PlayerActionMode
 import tech.devoo.atoutia.network.game.PlayerGameCommand
 import tech.devoo.atoutia.network.game.CompletedTrickSnapshot
 import tech.devoo.atoutia.network.game.PlayerCard
-import tech.devoo.atoutia.ui.game.BeloteCard
 import tech.devoo.atoutia.ui.game.GameBiddingUiState
 import tech.devoo.atoutia.ui.game.GamePlayCardUiState
 import tech.devoo.atoutia.ui.game.GameScreen
@@ -153,19 +151,16 @@ internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, p
             onReturnToHome = onHome,
         )
         val pending = pendingCard
-        if (pending != null) AlertDialog(
-            modifier = Modifier.testTag("solo-card-confirmation"),
-            onDismissRequest = { pendingCard = null },
-            title = { Text("Jouer cette carte ?") },
-            text = { BeloteCard(card = pending.second) },
-            confirmButton = { TextButton(onClick = {
+        if (pending != null) SoloCardConfirmation(
+            card = pending.second, busy = busy,
+            onDismiss = { pendingCard = null },
+            onConfirm = {
                 pendingCard = null
                 if (pending.first == current.revision && current.document.snapshot.actions.mode == PlayerActionMode.PLAY_CARD &&
                     pending.second in current.document.snapshot.actions.legalCards) {
                     perform { controller.human(pending.first, PlayerGameCommand.PlayCard(pending.second)) }
                 }
-            }, enabled = !busy) { Text("Jouer la carte") } },
-            dismissButton = { TextButton(onClick = { pendingCard = null }) { Text("Annuler") } },
+            },
         )
         if (issue != null || saveWarning) AlertDialog(
             onDismissRequest = { issue = null; saveWarning = false },
@@ -175,11 +170,9 @@ internal fun OfflineSoloScreen(controllerFactory: () -> OfflineSoloController, p
             dismissButton = { TextButton(onClick = { issue = null; saveWarning = false }) { Text("Continuer") } },
         )
     }
-    if (confirmNew) AlertDialog(
-        onDismissRequest = { confirmNew = false },
-        title = { Text("Nouvelle partie solo ?") },
-        text = { Text("La partie solo enregistrée sera remplacée. Les statistiques sont conservées. PNJ choisis : ${preferences.botTable.label}.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { confirmNew = false; perform { controller.startNew(preferences.botTable.policy) } }) { Text("Nouvelle partie") } },
-        dismissButton = { TextButton(onClick = { confirmNew = false }) { Text("Annuler") } },
+    if (confirmNew) SoloNewGameConfirmation(
+        botLabel = preferences.botTable.label, busy = busy,
+        onDismiss = { confirmNew = false },
+        onConfirm = { confirmNew = false; perform { controller.startNew(preferences.botTable.policy) } },
     )
 }
