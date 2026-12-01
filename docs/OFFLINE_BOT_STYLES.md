@@ -8,7 +8,7 @@ Paramètres → Styles des PNJ :
 
 | Choix | Comportement | Politique sauvegardée |
 | --- | --- | --- |
-| Variés | Joueur 2 prudent, partenaire Joueur 3 solidaire, Joueur 4 audacieux | varied-v1 |
+| Variés | Marcel (J2) prudent, partenaire Éloïse (J3) solidaire, Samir (J4) audacieux | varied-v1 |
 | Prudents | Prises plus sélectives, économie des atouts, tentative de gain peu coûteuse lorsqu’ils jouent en dernier | careful-v1 |
 | Audacieux | Prises plus fréquentes, attaques avec les cartes gagnantes fortes et les atouts | bold-v1 |
 | D’origine | Comportement des premiers PNJ du solo, conservé à l’identique | starter-v1 |

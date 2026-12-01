@@ -16,7 +16,7 @@ internal enum class SoloPace(val label: String, val delayMillis: Long) {
 }
 
 internal enum class SoloBotTable(val label: String, val policy: String, val description: String) {
-    MIXED("Variés", "varied-v1", "Joueur 2 prudent · Joueur 3 solidaire · Joueur 4 audacieux"),
+    MIXED("Variés", "varied-v1", "Marcel prudent · Éloïse solidaire · Samir audacieux"),
     CAREFUL("Prudents", "careful-v1", "Ils prennent moins de risques et économisent leurs atouts."),
     BOLD("Audacieux", "bold-v1", "Ils prennent plus facilement et cherchent à attaquer les plis."),
     CLASSIC("D’origine", "starter-v1", "Le comportement des premiers PNJ solo."),

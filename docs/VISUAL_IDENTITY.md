@@ -2,6 +2,8 @@
 
 ## Votre table et bilan de donne
 
+Les styles de la table Variés sont décrits avec les noms des portraits : Marcel prudent, Éloïse solidaire, Samir audacieux. Le menu de partie et les paramètres utilisent le même libellé de présentation ; les identifiants de politiques restent indépendants de ces noms.
+
 Les options solo gardent un bandeau fixe : pique, Votre table, Fermer. Le contenu défilant place le contrat avant les repères de la donne et les joueurs ; titres dorés et filets séparent ces informations. Les textes secondaires utilisent le vert doux contrasté du club. Le bilan consulté depuis ces options ou depuis le résultat final reprend les mêmes surfaces, avec sa fermeture fixe. Chaque fenêtre utilise la politique d’icônes système claires du club, restaurée à la sortie. Les données affichées, confirmations et protections pendant un envoi sont conservées.
 
 ## Main agrandie du club
