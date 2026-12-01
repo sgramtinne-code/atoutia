@@ -91,8 +91,7 @@ private fun BotChoices(value: SoloPreferences, saving: Boolean, onChange: (SoloP
     if (!largeText) SettingsExplanation("Pour la prochaine nouvelle partie. Une partie reprise garde ses PNJ.")
     Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SoloBotTable.entries.forEach { table ->
-            SettingsChoice(table.label,
-                if (table == SoloBotTable.MIXED) "Marcel prudent · Éloïse solidaire · Samir audacieux" else table.description,
+            SettingsChoice(table.label, table.description,
                 value.botTable == table, !saving, "solo-bots-${table.name}") { onChange(value.copy(botTable = table)) }
         }
     }

@@ -58,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import tech.devoo.atoutia.network.game.*
 import tech.devoo.atoutia.network.room.PlayerPosition
+import tech.devoo.atoutia.offline.SoloBotTable
 import tech.devoo.atoutia.ui.theme.AtoutiaDarkColors
 import tech.devoo.atoutia.ui.theme.AtoutiaLightColors
 import tech.devoo.atoutia.ui.theme.AtoutiaTheme
@@ -648,7 +649,7 @@ class LandscapeGameScreenInstrumentedTest {
                         val value = current.value
                         GameScreen(GameViewState(value.revision, value.player, value.document), local = true,
                             playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = {},
-                            localBotTitle = "PNJ actuels : Variés", localBotDetails = "Marcel prudent · Éloïse solidaire · Samir audacieux",
+                            localBotTitle = "PNJ actuels : ${SoloBotTable.MIXED.label}", localBotDetails = SoloBotTable.MIXED.description,
                             onNewLocalGame = { newGames++ })
                     }
                 }
@@ -686,6 +687,7 @@ class LandscapeGameScreenInstrumentedTest {
             compose.onNodeWithTag("solo-bot-details").performScrollTo().assertIsDisplayed()
                 .assertTextEquals("Marcel prudent · Éloïse solidaire · Samir audacieux")
             compose.onNodeWithTag("solo-new-game").performScrollTo().assertIsDisplayed()
+            if (!enlarged) captureDialog("solo-options-dialog", "table-options-club-players.png")
             assertEquals(close, compose.onNodeWithTag("solo-options-close").assertIsDisplayed().getUnclippedBoundsInRoot())
             compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
             compose.onNodeWithTag("solo-new-game").assertIsNotEnabled().performTouchInput { click() }

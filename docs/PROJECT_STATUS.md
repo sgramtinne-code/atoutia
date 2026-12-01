@@ -1,5 +1,13 @@
 # ATOUTIA — bilan global, exigences et feuille de route
 
+## Noms des personnages dans les styles solo — 1er décembre 2026
+
+La description de la table Variés utilise Marcel prudent, Éloïse solidaire et Samir audacieux. Paramètres et menu Votre table lisent le même libellé ; le remplacement particulier des noms dans les paramètres est supprimé. La présentation de partie ne conserve plus Joueur 2/3/4 dans cette description. Identifiants de politiques, décisions PNJ, préférences encodées, replays et sauvegardes restent inchangés.
+
+Le scénario paysage existant utilise désormais la vraie description de SoloBotTable plutôt qu’un texte recopié. Le parcours instrumenté avec moteur embarqué contrôle aussi les prénoms après confirmation d’une nouvelle partie Variés ; ses vérifications de politique sauvegardée et de statistiques restent actives. Aucun test supplémentaire : attendus 272 JVM, 96 instrumentés dont 34 paysage et 65 captures synthétiques. Résultats réels et SHA final dans la [PR du correctif](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afix%2Fsolo-character-style-labels).
+
+Socle `1ad7dd6` (PR nº 71), trois CI après fusion revérifiées success : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46701558726), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46701558716), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46701558885). Backend, online et diffusion restent en pause. Aucun essai appareil assistant revendiqué. Après livraison : reprendre le solo, ouvrir ⋯ et faire défiler Les joueurs. Pour une table Variés, les trois noms correspondent aux portraits. Les autres tables conservent leur description ; aucune nouvelle partie ni match complet imposé.
+
 ## Options et bilan solo aux couleurs du club — 1er décembre 2026
 
 Le menu « Votre table » reprend le vert nuit, l’ivoire et le pique doré du club. Le contrat reste en tête ; repères de la donne et joueurs sont séparés par des titres et filets. Fermer garde une cible de 48 dp hors du défilement. Les détails restent consultables sans déplacer la main. Le texte sur les joueurs décrit leurs rôles sans détail d’implémentation.

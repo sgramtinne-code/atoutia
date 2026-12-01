@@ -137,6 +137,8 @@ class OfflineBotStylesInstrumentedTest {
             compose.waitUntil(10_000) { OfflineProgress.decode(store.read()).engineSave?.let { JSONObject(it).getString("botPolicy") == "varied-v1" } == true }
             compose.onNodeWithTag("solo-options").performClick()
             compose.onNodeWithTag("solo-active-bots").performScrollTo().assertTextEquals("PNJ actuels : Variés")
+            compose.onNodeWithTag("solo-bot-details").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Marcel prudent · Éloïse solidaire · Samir audacieux")
             compose.onNodeWithTag("solo-options-close").performClick()
             compose.onNodeWithTag("player-hand").assertIsDisplayed()
             val after = OfflineProgress.decode(store.read())
