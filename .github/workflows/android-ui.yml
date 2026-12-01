@@ -315,7 +315,7 @@ jobs:
             fi
           done
           python3 - <<'PYTHON'
-          import os, struct
+          import os, struct, base64
           from pathlib import Path
           paths = list((Path(os.environ["RUNNER_TEMP"]) / "atoutia-visuals").glob("*.png"))
           if "${{ job.status }}" == "success":
@@ -325,6 +325,17 @@ jobs:
               assert data[:8] == b"\x89PNG\r\n\x1a\n", path
               width, height = struct.unpack(">II", data[16:24])
               assert 0 < width <= 4096 and 0 < height <= 4096, path
+          # Only named synthetic test captures are exposed, never application data.
+          for name in ("confirmation-card-club.png", "confirmation-card-large-text.png",
+                       "confirmation-new-game-club.png", "confirmation-new-game-large-text.png"):
+              path = Path(os.environ["RUNNER_TEMP"]) / "atoutia-visuals" / name
+              if not path.exists():
+                  continue
+              encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+              print("ATOUTIA_NATIVE_PREVIEW_BEGIN " + name)
+              for start in range(0, len(encoded), 4096):
+                  print("ATOUTIA_NATIVE_PREVIEW_DATA " + encoded[start:start + 4096])
+              print("ATOUTIA_NATIVE_PREVIEW_END " + name)
           PYTHON
 
       - name: Upload synthetic visual QA screenshots

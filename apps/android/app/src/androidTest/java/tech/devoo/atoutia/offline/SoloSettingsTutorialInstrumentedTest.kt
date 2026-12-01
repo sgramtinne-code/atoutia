@@ -509,7 +509,10 @@ class SoloSettingsTutorialInstrumentedTest {
             compose.onNodeWithTag("solo-confirmation-confirm").performClick()
             compose.onNodeWithTag(tag).assertDoesNotExist()
             compose.runOnIdle { assertEquals(index + 1, confirmations); visible.value = true }
-            androidx.test.espresso.Espresso.pressBack()
+            compose.onNodeWithTag(tag).assertIsDisplayed()
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.isRoot())
+                .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                .perform(androidx.test.espresso.action.ViewActions.pressKey(android.view.KeyEvent.KEYCODE_BACK))
             compose.onNodeWithTag(tag).assertDoesNotExist()
             compose.runOnIdle { assertEquals(index * 2 + 2, dismissals); assertEquals(index + 1, confirmations) }
         }
