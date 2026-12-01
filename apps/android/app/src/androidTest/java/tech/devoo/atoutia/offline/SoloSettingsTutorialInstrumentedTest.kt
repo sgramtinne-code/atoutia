@@ -47,6 +47,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 /** All disk writes are confined to this test's cache directory; no accounts or backend. */
 @RunWith(AndroidJUnit4::class)
@@ -468,9 +469,18 @@ class SoloSettingsTutorialInstrumentedTest {
             val title = titleLayouts.single()
             assertEquals(case.second, title.layoutInput.density.fontScale, 0.001f)
             assertFalse(title.didOverflowWidth || title.didOverflowHeight)
+            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            assertEquals(AtoutiaClubPalette.raised.toArgb(), bitmap.getPixel(bitmap.width / 2, 12))
+            val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+            val filename = "confirmation-${if (case.first) "card" else "new-game"}-${if (case.second == 2f) "large-text" else "club"}.png"
+            File(directory, filename).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            val minimumPixels = (48 * compose.activity.resources.displayMetrics.density).roundToInt()
             val actions = listOf("solo-confirmation-confirm", "solo-confirmation-cancel").map { action ->
                 compose.onNodeWithTag(action).assertIsDisplayed().getUnclippedBoundsInRoot().also {
-                    assertTrue(it.right - it.left >= 48.dp && it.bottom - it.top >= 48.dp)
+                    // Compare the rasterized target, rather than subtracting rounded dp coordinates.
+                    val pixels = compose.onNodeWithTag(action).fetchSemanticsNode().boundsInRoot
+                    assertTrue("48 dp target: case=$case action=$action pixels=$pixels minimum=$minimumPixels dp=$it",
+                        pixels.width >= minimumPixels && pixels.height >= minimumPixels)
                     assertTrue(it.left >= panel.left && it.right <= panel.right && it.top >= panel.top && it.bottom <= panel.bottom)
                 }
             }
@@ -483,11 +493,6 @@ class SoloSettingsTutorialInstrumentedTest {
                 preview.performTouchInput { click() }
                 compose.runOnIdle { assertEquals(index, confirmations); assertEquals(index * 2, dismissals) }
             }
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
-            assertEquals(AtoutiaClubPalette.raised.toArgb(), bitmap.getPixel(bitmap.width / 2, 12))
-            val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
-            val filename = "confirmation-${if (case.first) "card" else "new-game"}-${if (case.second == 2f) "large-text" else "club"}.png"
-            File(directory, filename).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             if (!case.first) {
                 compose.onNodeWithTag("solo-new-game-statistics").performScrollTo().assertIsDisplayed()
                     .assertTextEquals("Les statistiques sont conservées.")
