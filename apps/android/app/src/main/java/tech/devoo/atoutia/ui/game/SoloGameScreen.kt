@@ -1,11 +1,9 @@
 package tech.devoo.atoutia.ui.game
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,8 +15,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import tech.devoo.atoutia.network.game.*
 import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
 import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
@@ -78,7 +74,7 @@ internal fun SoloGameScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MatchFinishedPanel(session.player, publicMatch.score.scores.team0, publicMatch.score.scores.team1,
                         publicMatch.score.winner, null, onHistory, onHome)
-                    publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it) }
+                    publicMatch.lastDealSummary?.let { DealSummaryButton(session.player, it, clubStyle = true) }
                 }
                 onReplay?.let { AtoutiaActionButton("Rejouer", it, Modifier.fillMaxWidth().testTag("match-replay"), primary = true) }
             } else {
@@ -136,36 +132,6 @@ private fun SoloScore(label: String, score: Int, tag: String) {
             fontSize = 12.sp, lineHeight = 16.sp)
         Text(score.toString(), Modifier.testTag(tag), color = AtoutiaClubPalette.cream,
             fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun SoloOptions(session: GameViewState, title: String?, details: String?, busy: Boolean,
-    onClose: () -> Unit, onNewGame: (() -> Unit)?) {
-    val match = session.document.snapshot.match.publicMatch
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("solo-options-dialog"),
-            shape = RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Votre table", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    AtoutiaActionButton("Fermer", onClose, Modifier.testTag("solo-options-close"))
-                }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!match.score.completed && match.phase == DealPhase.PLAYING && match.taker != null)
-                        ContractSummary(session.player, match.taker)
-                    match.lastDealSummary?.let { DealSummaryButton(session.player, it) }
-                    Text("Donne ${match.dealNumber} · Donneur J${match.dealer.ordinal + 1} · Preneur ${match.taker?.let { "J${it.ordinal + 1}" } ?: "—"}")
-                    Text("D : donneur · P : preneur. Le contour doré indique qui joue.")
-                    title?.let { Text(it, Modifier.testTag("solo-active-bots"), fontWeight = FontWeight.Bold) }
-                    details?.let { Text(it) }
-                    Text("Marcel et Samir sont vos adversaires. Éloïse est votre partenaire. Les portraits sont décoratifs ; le style des PNJ dépend des paramètres de la partie.")
-                    if (!match.score.completed && onNewGame != null) AtoutiaActionButton("Nouvelle partie solo", onNewGame,
-                        Modifier.fillMaxWidth().testTag("solo-new-game"), enabled = !busy)
-                }
-            }
-        }
     }
 }
 

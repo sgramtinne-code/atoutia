@@ -1,5 +1,15 @@
 # ATOUTIA — Directives de travail
 
+## Options et bilan solo aux couleurs du club — 1er décembre 2026
+
+Le menu « Votre table » reprend le vert nuit, l’ivoire et le pique doré du club. Le contrat reste en tête ; repères de la donne et joueurs sont séparés par des titres et filets. Fermer garde une cible de 48 dp hors du défilement. Les détails restent consultables sans déplacer la main. Le texte sur les joueurs décrit leurs rôles sans détail d’implémentation.
+
+Le bilan de donne solo reçoit explicitement la même palette, depuis les options comme depuis la fin de partie. Sa fermeture reste fixe et ses points restent ceux du snapshot autoritaire. Le composant partagé conserve son thème historique par défaut pour le code online. Les icônes système suivent chaque fenêtre active et leur politique précédente est restaurée à sa fermeture.
+
+Un instrumenté supplémentaire couvre le menu et son bilan imbriqué, les textes 1,3/2, les thèmes système clair/sombre, les points affichés, le retour fixe et ses cibles, le maintien de la main, la protection de nouvelle partie pendant un envoi et l’absence de cette action après fin de match. La demande de nouvelle partie conserve le callback et la confirmation du contrôleur hôte ; aucune sauvegarde n’est remplacée par la présentation. Attendus : 34 paysage, 96 instrumentés, 64 captures et 272 JVM. Résultats réels et SHA final dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-table-options).
+
+Socle `a1f799a` (PR nº 70), trois contrôles après fusion revérifiés success : [moteur/backend](https://github.com/sgramtinne-code/atoutia/actions/runs/46473394600), [Android](https://github.com/sgramtinne-code/atoutia/actions/runs/46473394566), [UI](https://github.com/sgramtinne-code/atoutia/actions/runs/46473394592). Aucun changement du moteur, bundle, PNJ, replay, stockage ou préférences. Backend, online et diffusion restent en pause. Aucun essai appareil assistant revendiqué. Après livraison : reprendre le solo, ouvrir ⋯, consulter et faire défiler Votre table, ouvrir un bilan s’il existe, fermer les fenêtres puis reprendre le jeu. Aucune nouvelle partie ni match complet imposé.
+
 ## Main agrandie solo aux couleurs du club — 30 novembre 2026
 
 La fenêtre Main ↗ du solo utilise désormais les panneaux vert nuit, le texte ivoire et les accents dorés du club. Le pique de marque et le nombre de cartes complètent son bandeau ; Fermer garde une cible de 48 dp et reste fixe pendant le défilement. Une à quatre cartes sont centrées horizontalement et verticalement dans la zone disponible. Les grandes mains conservent leur grille adaptable et défilante. L’ordre regroupé par couleur reste partagé avec le bandeau de partie.

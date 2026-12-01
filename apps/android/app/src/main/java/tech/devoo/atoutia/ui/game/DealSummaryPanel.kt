@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import tech.devoo.atoutia.ui.theme.AtoutiaActionButton
+import tech.devoo.atoutia.ui.theme.AtoutiaClubTheme
+import tech.devoo.atoutia.ui.theme.AtoutiaClubSystemBars
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,52 +35,60 @@ import tech.devoo.atoutia.network.game.TeamPointsSnapshot
 import tech.devoo.atoutia.network.room.PlayerPosition
 
 @Composable
-internal fun DealSummaryButton(localPlayer: PlayerPosition, summary: PublicDealSummary) {
+internal fun DealSummaryButton(localPlayer: PlayerPosition, summary: PublicDealSummary, clubStyle: Boolean = false) {
     var open by remember(localPlayer, summary) { mutableStateOf(false) }
     AtoutiaActionButton(label = "Bilan de la donne ${summary.dealNumber}", onClick = { open = true },
         modifier = Modifier.fillMaxWidth().testTag("open-deal-summary"))
     if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("deal-summary-dialog"),
-            shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Bilan de la donne ${summary.dealNumber}", Modifier.fillMaxWidth().semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val taking = summary.taker?.matchTeam() == localPlayer.matchTeam()
-                    Text(when (summary.status) {
-                        DealSummaryStatus.ALL_PASSED -> "Tout le monde a passé"
-                        DealSummaryStatus.LITIGE -> "Litige : égalité"
-                        DealSummaryStatus.CONTRACT_MADE -> if (taking) "Votre équipe réussit le contrat" else "Les adversaires réussissent le contrat"
-                        DealSummaryStatus.CONTRACT_FAILED -> if (taking) "Votre équipe chute" else "Les adversaires chutent"
-                    }, Modifier.fillMaxWidth().testTag("deal-summary-outcome"), style = MaterialTheme.typography.titleMedium)
-                    summary.taker?.let { taker ->
-                        val who = when { taker == localPlayer -> "vous"; taking -> "votre partenaire"; else -> "adversaire" }
-                        val trump = when (summary.trumpSuit) {
-                            CardSuit.CLUBS -> "trèfle"; CardSuit.DIAMONDS -> "carreau"
-                            CardSuit.HEARTS -> "cœur"; CardSuit.SPADES -> "pique"; null -> "—"
-                        }
-                        Text("Preneur : $who (J${taker.ordinal + 1}) · Atout $trump", Modifier.fillMaxWidth())
+        if (clubStyle) AtoutiaClubTheme {
+            AtoutiaClubSystemBars()
+            DealSummaryContent(localPlayer, summary) { open = false }
+        } else DealSummaryContent(localPlayer, summary) { open = false }
+    }
+}
+
+@Composable
+private fun DealSummaryContent(localPlayer: PlayerPosition, summary: PublicDealSummary, onClose: () -> Unit) {
+    Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).fillMaxHeight(0.94f).testTag("deal-summary-dialog"),
+        shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Bilan de la donne ${summary.dealNumber}", Modifier.fillMaxWidth().semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val taking = summary.taker?.matchTeam() == localPlayer.matchTeam()
+                Text(when (summary.status) {
+                    DealSummaryStatus.ALL_PASSED -> "Tout le monde a passé"
+                    DealSummaryStatus.LITIGE -> "Litige : égalité"
+                    DealSummaryStatus.CONTRACT_MADE -> if (taking) "Votre équipe réussit le contrat" else "Les adversaires réussissent le contrat"
+                    DealSummaryStatus.CONTRACT_FAILED -> if (taking) "Votre équipe chute" else "Les adversaires chutent"
+                }, Modifier.fillMaxWidth().testTag("deal-summary-outcome"), style = MaterialTheme.typography.titleMedium)
+                summary.taker?.let { taker ->
+                    val who = when { taker == localPlayer -> "vous"; taking -> "votre partenaire"; else -> "adversaire" }
+                    val trump = when (summary.trumpSuit) {
+                        CardSuit.CLUBS -> "trèfle"; CardSuit.DIAMONDS -> "carreau"
+                        CardSuit.HEARTS -> "cœur"; CardSuit.SPADES -> "pique"; null -> "—"
                     }
-                    if (summary.status != DealSummaryStatus.ALL_PASSED) {
-                        Text("Points de la donne, Belote comprise", fontWeight = FontWeight.Bold)
-                        DealPoints(localPlayer, summary.comparisonPoints, "deal-comparison", false)
-                    }
-                    Text("Ajout au score de partie", fontWeight = FontWeight.Bold)
-                    DealPoints(localPlayer, summary.awardedPoints, "deal-awarded", true)
-                    fun teamName(team: MatchTeam) = if (team == localPlayer.matchTeam()) "votre équipe" else "les adversaires"
-                    summary.beloteTeam?.let { Text("Belote : ${teamName(it)} (+20)", Modifier.fillMaxWidth()) }
-                    summary.capotTeam?.let { Text("Capot : ${teamName(it)}", Modifier.fillMaxWidth()) }
-                    if (summary.carriedLitigePoints > 0) Text(
-                        "Ancien litige attribué : ${summary.carriedLitigePoints} points, inclus dans l’ajout au score.", Modifier.fillMaxWidth())
-                    if (summary.pendingLitigePoints > 0) Text(
-                        "Litige en attente : ${summary.pendingLitigePoints} points.", Modifier.fillMaxWidth().testTag("deal-pending-litige"))
-                    if (summary.status == DealSummaryStatus.ALL_PASSED) Text(
-                        "Aucun point attribué. Un éventuel litige reste en attente.", Modifier.fillMaxWidth())
+                    Text("Preneur : $who (J${taker.ordinal + 1}) · Atout $trump", Modifier.fillMaxWidth())
                 }
-                AtoutiaActionButton(label = "Fermer", onClick = { open = false },
-                    modifier = Modifier.fillMaxWidth().testTag("close-deal-summary"))
+                if (summary.status != DealSummaryStatus.ALL_PASSED) {
+                    Text("Points de la donne, Belote comprise", fontWeight = FontWeight.Bold)
+                    DealPoints(localPlayer, summary.comparisonPoints, "deal-comparison", false)
+                }
+                Text("Ajout au score de partie", fontWeight = FontWeight.Bold)
+                DealPoints(localPlayer, summary.awardedPoints, "deal-awarded", true)
+                fun teamName(team: MatchTeam) = if (team == localPlayer.matchTeam()) "votre équipe" else "les adversaires"
+                summary.beloteTeam?.let { Text("Belote : ${teamName(it)} (+20)", Modifier.fillMaxWidth()) }
+                summary.capotTeam?.let { Text("Capot : ${teamName(it)}", Modifier.fillMaxWidth()) }
+                if (summary.carriedLitigePoints > 0) Text(
+                    "Ancien litige attribué : ${summary.carriedLitigePoints} points, inclus dans l’ajout au score.", Modifier.fillMaxWidth())
+                if (summary.pendingLitigePoints > 0) Text(
+                    "Litige en attente : ${summary.pendingLitigePoints} points.", Modifier.fillMaxWidth().testTag("deal-pending-litige"))
+                if (summary.status == DealSummaryStatus.ALL_PASSED) Text(
+                    "Aucun point attribué. Un éventuel litige reste en attente.", Modifier.fillMaxWidth())
             }
+            AtoutiaActionButton(label = "Fermer", onClick = onClose,
+                modifier = Modifier.fillMaxWidth().testTag("close-deal-summary"))
         }
     }
 }
