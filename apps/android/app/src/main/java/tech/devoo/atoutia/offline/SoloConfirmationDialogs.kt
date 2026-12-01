@@ -88,11 +88,9 @@ private fun SoloConfirmationFrame(tag: String, onDismiss: () -> Unit, content: @
         CompositionLocalProvider(LocalDensity provides density) {
             AtoutiaClubTheme {
                 AtoutiaClubSystemBars()
-                BoxWithConstraints {
-                    Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).heightIn(max = maxHeight * 0.94f).testTag(tag),
-                        color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), content = content)
-                }
+                Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).testTag(tag),
+                    color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), content = content)
             }
         }
     }
