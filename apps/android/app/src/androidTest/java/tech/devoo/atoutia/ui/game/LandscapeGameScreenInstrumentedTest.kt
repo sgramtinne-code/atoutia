@@ -633,6 +633,77 @@ class LandscapeGameScreenInstrumentedTest {
         compose.runOnIdle { assertTrue(selected.isEmpty()); assertTrue(bids.isEmpty()) }
     }
 
+    @Test fun soloOptionsAndDealSummaryKeepClubStyleWithFixedCloseAndGuardedNewGame() {
+        val summary = PublicDealSummary(1, DealSummaryStatus.CONTRACT_MADE, PlayerPosition.PLAYER_2, CardSuit.SPADES,
+            TeamPointsSnapshot(100, 62), TeamPointsSnapshot(100, 62), null, null, 0, 0)
+        val initial = withSummary(fixture(), summary)
+        val current = mutableStateOf(initial)
+        val largeText = mutableStateOf(false)
+        var newGames = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, if (largeText.value) 2f else 1.3f)) {
+                AtoutiaTheme(darkTheme = largeText.value) {
+                    Box(Modifier.requiredSize(if (largeText.value) 640.dp else 820.dp, if (largeText.value) 320.dp else 400.dp).testTag("test-viewport")) {
+                        val value = current.value
+                        GameScreen(GameViewState(value.revision, value.player, value.document), local = true,
+                            playCardState = submitted.value, onPlayCard = { selected.add(it) }, onReturnToHome = {},
+                            localBotTitle = "PNJ actuels : Variés", localBotDetails = "Marcel prudent · Éloïse solidaire · Samir audacieux",
+                            onNewLocalGame = { newGames++ })
+                    }
+                }
+            }
+        }
+        fun captureDialog(tag: String, name: String) {
+            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            assertEquals(AtoutiaClubPalette.raised.toArgb(), bitmap.getPixel(bitmap.width / 2, 12))
+            val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+            File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        }
+        for ((index, enlarged) in listOf(false, true).withIndex()) {
+            compose.runOnIdle { largeText.value = enlarged }
+            val hand = compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot()
+            compose.onNodeWithTag("solo-options").performClick()
+            val titleLayout = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("solo-options-title").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(titleLayout) }
+            assertEquals(if (enlarged) 2f else 1.3f, titleLayout.single().layoutInput.density.fontScale, 0.001f)
+            val close = compose.onNodeWithTag("solo-options-close").assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue(close.right - close.left >= 48.dp && close.bottom - close.top >= 48.dp)
+            compose.onNodeWithTag("contract-role").performScrollTo().assertIsDisplayed().assertTextEquals("Votre équipe prend")
+            captureDialog("solo-options-dialog", if (enlarged) "table-options-club-large-text.png" else "table-options-club-wide.png")
+            compose.onNodeWithTag("open-deal-summary").performScrollTo().performClick()
+            compose.onNodeWithTag("deal-summary-outcome").assertIsDisplayed().assertTextEquals("Votre équipe réussit le contrat")
+            val outcomeLayout = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("deal-summary-outcome").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(outcomeLayout) }
+            assertEquals(if (enlarged) 2f else 1.3f, outcomeLayout.single().layoutInput.density.fontScale, 0.001f)
+            if (!enlarged) captureDialog("deal-summary-dialog", "deal-summary-club.png")
+            val summaryClose = compose.onNodeWithTag("close-deal-summary").assertIsDisplayed().getUnclippedBoundsInRoot()
+            compose.onNodeWithTag("deal-awarded-own").performScrollTo().assertIsDisplayed().assertTextEquals("Votre équipe : +100")
+            assertEquals(summaryClose, compose.onNodeWithTag("close-deal-summary").getUnclippedBoundsInRoot())
+            compose.onNodeWithTag("close-deal-summary").performClick()
+            compose.onNodeWithTag("solo-deal-details").performScrollTo().assertIsDisplayed().assertTextEquals("Donne 2 · Donneur J2 · Preneur J3")
+            compose.onNodeWithTag("solo-bot-details").performScrollTo().assertIsDisplayed()
+                .assertTextEquals("Marcel prudent · Éloïse solidaire · Samir audacieux")
+            compose.onNodeWithTag("solo-new-game").performScrollTo().assertIsDisplayed()
+            assertEquals(close, compose.onNodeWithTag("solo-options-close").assertIsDisplayed().getUnclippedBoundsInRoot())
+            compose.runOnIdle { submitted.value = GamePlayCardUiState.Submitting }
+            compose.onNodeWithTag("solo-new-game").assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle { assertEquals(index, newGames); submitted.value = GamePlayCardUiState.Idle }
+            compose.onNodeWithTag("solo-options-close").performClick()
+            assertEquals(hand, compose.onNodeWithTag("player-hand").getUnclippedBoundsInRoot())
+            compose.onNodeWithTag("solo-options").performClick()
+            compose.onNodeWithTag("solo-new-game").performScrollTo().performClick()
+            compose.onNodeWithTag("solo-options-dialog").assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index + 1, newGames); assertTrue(selected.isEmpty()) }
+        }
+        compose.runOnIdle { current.value = withSummary(fixture(PlayerActionMode.MATCH_FINISHED), summary) }
+        compose.onNodeWithTag("solo-options").performClick()
+        compose.onNodeWithTag("contract-summary").assertDoesNotExist()
+        compose.onNodeWithTag("solo-new-game").assertDoesNotExist()
+        compose.onNodeWithTag("solo-options-close").assertIsDisplayed().performClick()
+    }
+
     @Test fun redesignedSoloHasFullBottomCardsAndSeparatePortraitsAtBothSizes() {
         val session = fixture()
         val wide = mutableStateOf(true)

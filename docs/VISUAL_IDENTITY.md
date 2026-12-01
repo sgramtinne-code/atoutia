@@ -1,5 +1,9 @@
 # ATOUTIA — identité visuelle
 
+## Votre table et bilan de donne
+
+Les options solo gardent un bandeau fixe : pique, Votre table, Fermer. Le contenu défilant place le contrat avant les repères de la donne et les joueurs ; titres dorés et filets séparent ces informations. Les textes secondaires utilisent le vert doux contrasté du club. Le bilan consulté depuis ces options ou depuis le résultat final reprend les mêmes surfaces, avec sa fermeture fixe. Chaque fenêtre utilise la politique d’icônes système claires du club, restaurée à la sortie. Les données affichées, confirmations et protections pendant un envoi sont conservées.
+
 ## Main agrandie du club
 
 La main agrandie solo prolonge le vert nuit, l’ivoire et l’or de la table. Le bandeau associe le pique vectoriel, « Votre main », le nombre de cartes et Fermer. Le bouton garde une cible de 48 dp et reste fixe. Avec une à quatre cartes, la grille occupe une largeur adaptée et centre les cartes dans la zone libre ; les grandes mains gardent une grille adaptable et défilante. Les cartes conservent leurs dimensions, leur papier, leurs encres et leurs indications d’action autorisée.
@@ -42,7 +46,7 @@ L’accueil présente une promesse courte, « Votre table. Votre moment. », pui
 
 ## Scène solo courante
 
-La scène solo remplace la disposition technique à deux colonnes par un espace de jeu vert nuit, avec tapis ovale, trois personnages et une main complète en bas. Le fond fixe `#071C1A`, le texte ivoire `#FFF5E6`, les secondaires `#B6C8BA` et l’or `#E7C16B` composent l’identité du club dans les deux réglages système clair/sombre. La main agrandie solo utilise le thème du club ; les autres fenêtres de détails suivent le thème système. Les cartes gardent leur papier et leurs encres ; le contraste de l’atout est contrôlé sur le vrai fond sombre.
+La scène solo remplace la disposition technique à deux colonnes par un espace de jeu vert nuit, avec tapis ovale, trois personnages et une main complète en bas. Le fond fixe `#071C1A`, le texte ivoire `#FFF5E6`, les secondaires `#B6C8BA` et l’or `#E7C16B` composent l’identité du club dans les deux réglages système clair/sombre. La main agrandie, Votre table et le bilan de donne solo utilisent le thème du club. Les cartes gardent leur papier et leurs encres ; le contraste de l’atout est contrôlé sur le vrai fond sombre.
 
 Les PNJ Marcel, Éloïse et Samir ont des portraits éditoriaux originaux inclus dans l’APK, sans téléchargement au jeu. Éloïse est partenaire ; Marcel et Samir adversaires. Leurs visages ne déterminent aucune force ou politique de jeu. Voir [provenance des illustrations](SOLO_ART.md).
 
