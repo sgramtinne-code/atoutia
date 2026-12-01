@@ -1,5 +1,9 @@
 # ATOUTIA — identité visuelle
 
+## Confirmer sans perdre la table
+
+Les confirmations de carte et de nouvelle partie utilisent une surface vert nuit, le pique doré, un titre ivoire et des boutons de 48 dp minimum. Valider est doré, Annuler bordé. En paysage, l’aperçu de carte reste entier à gauche et ses actions à droite ; le papier et les encres sont conservés, et l’ensemble de la carte grandit avec la taille de texte. Cet aperçu ne joue aucune carte par lui-même. Pour une nouvelle partie, les conséquences défilent indépendamment des deux actions fixes. Annuler et le retour Android ferment la fenêtre sans valider. Chaque fenêtre conserve la taille de texte de l’appelant et restaure les icônes système à sa fermeture.
+
 ## Votre table et bilan de donne
 
 Les styles de la table Variés sont décrits avec les noms des portraits : Marcel prudent, Éloïse solidaire, Samir audacieux. Le menu de partie et les paramètres utilisent le même libellé de présentation ; les identifiants de politiques restent indépendants de ces noms.

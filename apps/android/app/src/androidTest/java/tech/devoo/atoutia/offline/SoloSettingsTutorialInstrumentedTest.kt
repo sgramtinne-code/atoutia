@@ -2,6 +2,7 @@ package tech.devoo.atoutia.offline
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.key
@@ -37,12 +38,16 @@ import org.junit.runner.RunWith
 import tech.devoo.atoutia.network.game.BiddingActionSnapshot
 import tech.devoo.atoutia.network.game.PlayerActionMode
 import tech.devoo.atoutia.network.game.PlayerCard
+import tech.devoo.atoutia.network.game.CardRank
+import tech.devoo.atoutia.network.game.CardSuit
 import tech.devoo.atoutia.network.game.PlayerGameCommand
 import tech.devoo.atoutia.ui.theme.AtoutiaTheme
+import tech.devoo.atoutia.ui.theme.AtoutiaClubPalette
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 /** All disk writes are confined to this test's cache directory; no accounts or backend. */
 @RunWith(AndroidJUnit4::class)
@@ -430,6 +435,87 @@ class SoloSettingsTutorialInstrumentedTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag("game-mode-menu").assertIsDisplayed()
         assertEquals(0, services.get())
+    }
+
+    @Test fun clubConfirmationsKeepReadableCardsFixedActionsAndSafeDismissalAtLargeText() {
+        landscape()
+        val cardMode = mutableStateOf(true)
+        val scale = mutableStateOf(1.3f)
+        val visible = mutableStateOf(false)
+        val busy = mutableStateOf(false)
+        var confirmations = 0
+        var dismissals = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
+                AtoutiaTheme(darkTheme = scale.value == 2f) {
+                    if (visible.value) {
+                        val confirm = { confirmations++; visible.value = false }
+                        val dismiss = { dismissals++; visible.value = false }
+                        if (cardMode.value) SoloCardConfirmation(PlayerCard(CardSuit.HEARTS, CardRank.ACE), busy.value, confirm, dismiss)
+                        else SoloNewGameConfirmation("Variés", busy.value, confirm, dismiss)
+                    }
+                }
+            }
+        }
+        val cases = listOf(true to 1.3f, true to 2f, false to 1.3f, false to 2f)
+        for ((index, case) in cases.withIndex()) {
+            compose.runOnIdle { cardMode.value = case.first; scale.value = case.second; visible.value = true; busy.value = false }
+            val tag = if (case.first) "solo-card-confirmation" else "solo-new-game-confirmation"
+            val panel = compose.onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val titleLayouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("solo-confirmation-title").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(titleLayouts) }
+            val title = titleLayouts.single()
+            assertEquals(case.second, title.layoutInput.density.fontScale, 0.001f)
+            assertFalse(title.didOverflowWidth || title.didOverflowHeight)
+            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            assertEquals(AtoutiaClubPalette.raised.toArgb(), bitmap.getPixel(bitmap.width / 2, 12))
+            val directory = File(compose.activity.cacheDir, "visual-qa").also { check(it.exists() || it.mkdirs()) }
+            val filename = "confirmation-${if (case.first) "card" else "new-game"}-${if (case.second == 2f) "large-text" else "club"}.png"
+            File(directory, filename).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            val minimumPixels = (48 * compose.activity.resources.displayMetrics.density).roundToInt()
+            val actions = listOf("solo-confirmation-confirm", "solo-confirmation-cancel").map { action ->
+                compose.onNodeWithTag(action).assertIsDisplayed().getUnclippedBoundsInRoot().also {
+                    // Compare the rasterized target, rather than subtracting rounded dp coordinates.
+                    val pixels = compose.onNodeWithTag(action).fetchSemanticsNode().boundsInRoot
+                    assertTrue("48 dp target: case=$case action=$action pixels=$pixels minimum=$minimumPixels dp=$it",
+                        pixels.width >= minimumPixels && pixels.height >= minimumPixels)
+                    assertTrue(it.left >= panel.left && it.right <= panel.right && it.top >= panel.top && it.bottom <= panel.bottom)
+                }
+            }
+            assertTrue(actions[0].bottom <= actions[1].top)
+            if (case.first) {
+                val preview = compose.onNodeWithTag("solo-confirmation-card").assertIsDisplayed()
+                    .assertContentDescriptionEquals("As de cœur").assertHasNoClickAction()
+                val bounds = preview.getUnclippedBoundsInRoot()
+                assertTrue(bounds.left >= panel.left && bounds.right <= panel.right && bounds.top >= panel.top && bounds.bottom <= panel.bottom)
+                preview.performTouchInput { click() }
+                compose.runOnIdle { assertEquals(index, confirmations); assertEquals(index * 2, dismissals) }
+            }
+            if (!case.first) {
+                compose.onNodeWithTag("solo-new-game-statistics").performScrollTo().assertIsDisplayed()
+                    .assertTextEquals("Les statistiques sont conservées.")
+                compose.onNodeWithTag("solo-new-game-bots").performScrollTo().assertIsDisplayed().assertTextEquals("PNJ choisis : Variés.")
+                assertEquals(actions[0], compose.onNodeWithTag("solo-confirmation-confirm").getUnclippedBoundsInRoot())
+                assertEquals(actions[1], compose.onNodeWithTag("solo-confirmation-cancel").getUnclippedBoundsInRoot())
+            }
+            compose.runOnIdle { busy.value = true }
+            compose.onNodeWithTag("solo-confirmation-confirm").assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle { assertEquals(index, confirmations) }
+            compose.onNodeWithTag("solo-confirmation-cancel").assertIsDisplayed().performClick()
+            compose.onNodeWithTag(tag).assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index * 2 + 1, dismissals); busy.value = false; visible.value = true }
+            compose.onNodeWithTag("solo-confirmation-confirm").performClick()
+            compose.onNodeWithTag(tag).assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index + 1, confirmations); visible.value = true }
+            compose.onNodeWithTag(tag).assertIsDisplayed()
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.isRoot())
+                .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                .perform(androidx.test.espresso.action.ViewActions.pressKey(android.view.KeyEvent.KEYCODE_BACK))
+            compose.onNodeWithTag(tag).assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index * 2 + 2, dismissals); assertEquals(index + 1, confirmations) }
+        }
     }
 
     private fun checkCardPlay(confirm: Boolean) {

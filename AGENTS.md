@@ -1,5 +1,17 @@
 # ATOUTIA — Directives de travail
 
+## Confirmations solo aux couleurs du club — 1er décembre 2026
+
+Les confirmations de carte et de nouvelle partie reprennent le vert nuit, l’ivoire et le pique doré du club. La carte en lecture seule est à gauche, avec validation et Annuler à droite ; son aperçu grandit avec ses caractères. La nouvelle partie présente séparément le remplacement de la partie, la conservation des statistiques et les PNJ choisis, dans une zone défilante avec actions fixes. Les boutons conservent une cible de 48 dp minimum, une validation dorée et une annulation bordée.
+
+Chaque fenêtre transmet la densité de texte de l’écran appelant et applique/restaure sa politique d’icônes système. Les callbacks, la vérification révision/mode/carte autorisée, le verrou busy, l’annulation du choix à une nouvelle révision et la confirmation explicite de remplacement restent au même endroit dans OfflineSoloScreen. Moteur, bundle, PNJ, replay, stockage et préférences sont inchangés. Les fenêtres d’incident et de sauvegarde restent hors de ce lot.
+
+Un instrumenté supplémentaire vérifie les deux fenêtres à texte 1,3/2, la densité réellement utilisée, l’aperçu entier et sans action, les cibles et limites des boutons, les actions fixes pendant le défilement, le blocage pendant busy, Annuler et le retour Android sans validation. Les contrôles existants avec moteur réel continuent de vérifier aucune écriture à l’annulation, un seul coup validé, nouvelle partie confirmée et statistiques conservées. Attendus : 272 JVM, 97 instrumentés dont 34 paysage et 10 paramètres/tutoriel, 69 captures. SHA final, inspection et résultats réels dans la [PR du lot](https://github.com/sgramtinne-code/atoutia/pulls?q=head%3Afeat%2Fsolo-club-confirmations).
+
+Les journaux CI exposent également les quatre PNG synthétiques de confirmation, encodés et découpés avec les marqueurs ATOUTIA_NATIVE_PREVIEW, pour permettre leur inspection à distance sans espace local. Les captures restent dans l’artefact habituel ; aucune donnée d’application n’est ajoutée aux journaux.
+
+Socle `906eefe` (PR nº 72) ; résultats des contrôles après fusion dans sa [conversation](https://github.com/sgramtinne-code/atoutia/pull/72). Backend, online et diffusion restent en pause. Aucun SDK local ni essai appareil assistant revendiqué. Après livraison : depuis ⋯, ouvrir Nouvelle partie solo puis Annuler pour garder la partie actuelle. Pour voir la confirmation de carte, activer Confirmer mes cartes dans les paramètres, revenir au solo et toucher une carte autorisée ; Annuler garde la carte en main. Aucune nouvelle partie ni match complet imposé.
+
 ## Noms des personnages dans les styles solo — 1er décembre 2026
 
 La description de la table Variés utilise Marcel prudent, Éloïse solidaire et Samir audacieux. Paramètres et menu Votre table lisent le même libellé ; le remplacement particulier des noms dans les paramètres est supprimé. La présentation de partie ne conserve plus Joueur 2/3/4 dans cette description. Identifiants de politiques, décisions PNJ, préférences encodées, replays et sauvegardes restent inchangés.
